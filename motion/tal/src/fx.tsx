@@ -3,28 +3,7 @@ import {AbsoluteFill, Img, staticFile} from 'remotion';
 import {C, F, p, useS, useT} from './theme';
 
 /* ---------- Yellow card background with paper grain (same treatment as Saiqal) ---------- */
-export const Bg: React.FC = () => {
-  const t = useS();
-  const seed = Math.floor(t * 15) % 7;
-  return (
-    <AbsoluteFill style={{background: `radial-gradient(120% 85% at 50% 42%, ${C.yellowLight} 0%, ${C.yellow} 45%, ${C.yellowDeep} 100%)`}}>
-      <svg width="100%" height="100%" style={{position: 'absolute', mixBlendMode: 'multiply', opacity: 0.28}}>
-        <filter id="grain">
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed={seed} />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#grain)" />
-      </svg>
-      <svg width="100%" height="100%" style={{position: 'absolute', mixBlendMode: 'multiply', opacity: 0.18}}>
-        <filter id="blotch">
-          <feTurbulence type="fractalNoise" baseFrequency="0.004" numOctaves="3" seed={4} />
-          <feColorMatrix type="matrix" values="0 0 0 0 0.75  0 0 0 0 0.55  0 0 0 0 0.1  0 0 0 1.3 -0.35" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#blotch)" />
-      </svg>
-    </AbsoluteFill>
-  );
-};
+export const Bg: React.FC = () => <AbsoluteFill style={{background: C.yellow}} />; // plain ground, no texture
 
 /* ---------- RTL word reveal (whole words, Arabic joining intact) ---------- */
 export const Words: React.FC<{

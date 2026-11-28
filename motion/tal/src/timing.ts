@@ -2,7 +2,7 @@
  * Master timeline (seconds), locked to public/media/vo.mp3 (Abdulrahman, 69.25s).
  * Phrase windows measured from the voice-over's pauses (silencedetect -35 dB / 0.28 s).
  */
-export const VO_LEN = 69.25;
+export const VO_LEN = 69.57;
 export const DURATION = 70.8; // VO + logo hold
 
 /** spoken windows */
@@ -33,8 +33,8 @@ export const V = {
   sales: [57.91, 60.97], // وتتواصل مع فريق المبيعات وتطلب اللي يعجبك.
   rest: [61.26, 62.97], // وحنا نتكفل بالباقي!
   winter: [63.32, 66.19], // لا يخلص الشتاء وأنت للحين تقول بشتري جلسة!
-  brand: [66.59, 67.59], // مع تل الضباب…
-  end: [67.94, 69.25], // خل شتويتك غير!
+  brand: [66.45, 67.93], // مع تل الضباب…  (re-recorded ending)
+  end: [68.18, 69.42], // خل شتويتك غير!  (with tashkeel for clear pronunciation)
 } as const;
 
 /** Scene boundaries — camera pans are centred on these */

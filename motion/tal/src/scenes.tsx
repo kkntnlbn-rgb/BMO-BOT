@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, interpolate, random} from 'remotion';
+import {AbsoluteFill, Easing, interpolate, random} from 'remotion';
 import {Contact, FlipBadge3D, KeyCap3D, Words} from './fx';
 import {Calendar3D, IcoCar, IcoChair, IcoHouse, IcoPalm, IcoRoad, IcoShop, IcoTent, Logo3D, PhotoCard, PriceTag3D, ReactionCard, Strike, Truck3D} from './props';
 import {PHONE_H, PHONE_W, Phone3D} from './phone';
@@ -7,6 +7,9 @@ import {C, F, Offset, W, backOut, easeInOut, p, useT} from './theme';
 import {B, P, V} from './timing';
 
 const useO = () => React.useContext(Offset);
+/** reaction exit (reference): the card drops straight down out of frame, accelerating */
+const dropEase = Easing.bezier(0.55, 0, 0.9, 0.35);
+const drop = (t: number, at: number) => p(t, at, 0.45, dropEase) * 1900;
 
 /** Camera is alive inside every scene: slow push + drift (LOH grammar) */
 const Live: React.FC<{t: number; t0: number; t1: number; push?: number; drift?: number; children: React.ReactNode}> = ({t, t0, t1, push = 0.04, drift = 16, children}) => {
@@ -60,7 +63,6 @@ const Stretched: React.FC<{t: number; at: number; pre: string; post: string; n: 
 export const S1Open: React.FC = () => {
   const t = useT();
   const o = useO();
-  const shrink = p(t, 1.15, 0.7, easeInOut);
   const cards = [
     {src: 'site/product-kuwaiti.webp', x: 90, r: -9, at: 1.55},
     {src: 'site/product-seven.webp', x: 470, r: 7, at: 1.85},
@@ -79,7 +81,7 @@ export const S1Open: React.FC = () => {
         );
       })}
       {/* «يا هلا والله» on the waving reaction, which then tucks into the corner */}
-      <div style={{position: 'absolute', left: interpolate(shrink, [0, 1], [130, 640]), top: interpolate(shrink, [0, 1], [430, 180]), transform: `scale(${interpolate(shrink, [0, 1], [1, 0.44])}) rotate(${-2 + shrink * 5}deg)`, transformOrigin: '0 0', opacity: p(t, 0, 0.25)}}>
+      <div style={{position: 'absolute', left: 130, top: 430, transform: `translateY(${drop(t, 1.2)}px) scale(${0.9 + 0.1 * p(t, 0, 0.35, backOut)}) rotate(-2deg)`, opacity: p(t, 0, 0.25)}}>
         <ReactionCard src="media/rx-wave.mp4" w={820} h={820} at={0} o={o} from={3.85} />
       </div>
       <Cap t={t} text="يا هلا والله!" at={0.05} until={1.15} y={1340} size={130} hl={['والله!']} />
@@ -134,7 +136,7 @@ export const S3Listen: React.FC = () => {
   const k = p(t, B[2] - 0.05, 0.7, backOut);
   return (
     <Live t={t} t0={B[2] - 0.3} t1={B[3] + 0.3} push={0.05}>
-      <div style={{position: 'absolute', left: (W - 860) / 2, top: 760, transform: `translateY(${(1 - k) * -1400}px) rotate(${(1 - k) * 8 - 1.5}deg)`}}>
+      <div style={{position: 'absolute', left: (W - 860) / 2, top: 760, transform: `translateY(${(1 - k) * -1400 + drop(t, B[3] - 0.55)}px) rotate(${(1 - k) * 8 - 1.5}deg)`}}>
         <ReactionCard src="media/rx-listen.mp4" w={860} h={803} at={V.listen[0] - 0.1} o={o} from={0} />
       </div>
       <Cap t={t} text="اسمع العلم الأكيد" at={V.listen[0]} until={V.listen[0] + 1.25} y={430} size={112} hl={['الأكيد']} />
