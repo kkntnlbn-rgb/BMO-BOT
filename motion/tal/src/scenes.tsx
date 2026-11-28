@@ -64,24 +64,34 @@ export const S1Open: React.FC = () => {
   const t = useT();
   const o = useO();
   const cards = [
-    {src: 'site/product-kuwaiti.webp', x: 90, r: -9, at: 1.55},
-    {src: 'site/product-seven.webp', x: 470, r: 7, at: 1.85},
+    {src: 'site/product-kuwaiti.webp', x: 90, r: -9, at: 1.45},
+    {src: 'site/product-seven.webp', x: 470, r: 7, at: 1.75},
   ];
   return (
     <Live t={t} t0={0} t1={B[1] + 0.3}>
       {/* the furniture gets «dumped» onto the floor */}
       {cards.map((c, i) => {
-        const k = Math.min(1, Math.max(0, (t - c.at) / 0.55));
-        const land = p(t, c.at + 0.55, 0.45, backOut);
-        const y = -900 + (1180 - -900) * k * k - (k >= 1 ? (1 - land) * 40 : 0);
+        // smooth drop: soft ease-in fall, then a damped settle (no hard bounce), rotation + 3D tilt ease out together
+        const FALL = 0.8;
+        const r = t - c.at;
+        const k = p(t, c.at, FALL, Easing.bezier(0.45, 0, 0.7, 0.25));
+        const after = Math.max(0, r - FALL);
+        const settle = r > FALL ? Math.exp(-6.5 * after) * Math.sin(after * 15) * 26 : 0;
+        const ease = p(t, c.at, FALL + 0.6, Easing.bezier(0.16, 1, 0.3, 1));
+        const y = interpolate(k, [0, 1], [-820, 1180]) - settle;
+        const rot = interpolate(ease, [0, 1], [c.r * 4, c.r]);
+        const tilt = interpolate(ease, [0, 1], [34, 0]);
+        const sc = 1 + (r > FALL ? Math.exp(-7 * after) * Math.sin(after * 15) * 0.025 : 0);
         return (
-          <div key={i} style={{position: 'absolute', left: c.x, top: y, transform: `rotate(${c.r * k + (1 - k) * 30}deg)`, opacity: t < c.at ? 0 : 1}}>
-            <PhotoCard src={c.src} w={520} h={434} />
+          <div key={i} style={{position: 'absolute', left: c.x, top: y, perspective: 1400, opacity: t < c.at ? 0 : 1}}>
+            <div style={{transform: `rotate(${rot}deg) rotateX(${tilt}deg) scale(${sc})`, transformOrigin: '50% 100%'}}>
+              <PhotoCard src={c.src} w={520} h={434} />
+            </div>
           </div>
         );
       })}
       {/* «يا هلا والله» on the waving reaction, which then tucks into the corner */}
-      <div style={{position: 'absolute', left: 130, top: 430, transform: `translateY(${drop(t, 1.2)}px) scale(${0.9 + 0.1 * p(t, 0, 0.35, backOut)}) rotate(-2deg)`, opacity: p(t, 0, 0.25)}}>
+      <div style={{position: 'absolute', left: 130, top: 430, transform: `translateY(${drop(t, 1.2)}px) scale(${0.9 + 0.1 * p(t, 0, 0.35, backOut)}) rotate(-2deg)`, opacity: t > 1.7 ? 0 : p(t, 0, 0.25)}}>
         <ReactionCard src="media/rx-wave.mp4" w={820} h={820} at={0} o={o} from={3.85} />
       </div>
       <Cap t={t} text="يا هلا والله!" at={0.05} until={1.15} y={1340} size={130} hl={['والله!']} />
@@ -136,7 +146,7 @@ export const S3Listen: React.FC = () => {
   const k = p(t, B[2] - 0.05, 0.7, backOut);
   return (
     <Live t={t} t0={B[2] - 0.3} t1={B[3] + 0.3} push={0.05}>
-      <div style={{position: 'absolute', left: (W - 860) / 2, top: 760, transform: `translateY(${(1 - k) * -1400 + drop(t, B[3] - 0.55)}px) rotate(${(1 - k) * 8 - 1.5}deg)`}}>
+      <div style={{position: 'absolute', left: (W - 860) / 2, top: 760, opacity: t > B[3] - 0.05 ? 0 : 1, transform: `translateY(${(1 - k) * -1400 + drop(t, B[3] - 0.55)}px) rotate(${(1 - k) * 8 - 1.5}deg)`}}>
         <ReactionCard src="media/rx-listen.mp4" w={860} h={803} at={V.listen[0] - 0.1} o={o} from={0} />
       </div>
       <Cap t={t} text="اسمع العلم الأكيد" at={V.listen[0]} until={V.listen[0] + 1.25} y={430} size={112} hl={['الأكيد']} />
