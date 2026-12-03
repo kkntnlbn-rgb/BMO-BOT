@@ -1,6 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, random, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {loadFont} from '@remotion/fonts';
+import {Bottle, Cross, Eyes, FILL, INK, Ink, Man, Scent} from './Drawings';
 
 /* ───────── Mouge brand (guidelines PDF) ───────── */
 const C = {red: '#68100F', beige: '#D6C8BD', paper: '#DDD1C6', black: '#220D0C', brown: '#834D43'};
@@ -23,7 +24,9 @@ const p = (t: number, a: number, d: number, e = ease) => interpolate(t, [a, a + 
 const q12 = (t: number) => Math.floor(t * 12) / 12;
 
 const VO_AT = 1.0; // voice-over starts after a 1s seal intro
-const REACT_AT = 41.6; // closing reaction (with its own sound)
+const REACT_AT = 35.2; // reaction right after the story, before the closing (with its own sound)
+const END_AT = REACT_AT + 7.13;
+const FINAL_AT = 48.6;
 const REACT_LEN = 7.13;
 
 /* ───────── voice-over windows (pauses measured in vo.wav) → captions ───────── */
@@ -202,11 +205,7 @@ const Seal: React.FC<{t: number; at: number; size: number; color?: 'red' | 'beig
 /* ───────── shots inside the card (hard cuts on the voice) ───────── */
 // [start, length, source, sourceFrom, bw?]
 const SHOTS: [number, number, 'A' | 'B', number, boolean?][] = [
-  [2.15, 1.75, 'B', 7.2], // تخيل شخص — a room he walks into
-  [3.9, 1.6, 'B', 22.8], // يلفت الأنظار — hand lifts the bottle
-  [5.5, 2.25, 'B', 5.8, true], // مو بصوته ولا بشكله — archive, in black & white
-  [7.75, 1.4, 'A', 16.2], // السر كله
-  [9.15, 1.55, 'A', 15.1], // كان في ريحته — the spray
+  [9.15, 1.55, 'A', 15.1], // كان في ريحته — the real spray after the drawing
   // 10.7–15.4 questions scene (paper bubbles over the card)
   [10.7, 2.2, 'A', 12.9],
   [12.9, 2.5, 'A', 8.8],
@@ -214,8 +213,6 @@ const SHOTS: [number, number, 'A' | 'B', number, boolean?][] = [
   [17.7, 2.0, 'A', 5.6], // ويكشف سره للناس
   // 19.7–22.2 «موج» strips + wordmark
   // 22.2–26.5 three labels scene
-  [26.5, 1.5, 'B', 26.0], // ويترك أثر
-  [28.0, 1.9, 'B', 30.6], // مو سهل ينسى
   [29.9, 1.7, 'A', 10.8], // اختار عطرك من موج
   [31.6, 1.6, 'B', 17.3], // واترك أثرك
   [33.2, 2.0, 'A', 20.7], // يبقى وين ما تروح
@@ -227,17 +224,19 @@ const Story: React.FC = () => {
   const inBrand = t >= 19.7 && t < 22.2;
   const inLabels = t >= 22.2 && t < 26.5;
   const labels = ['amara', 'veldor', 'noctava'];
+  const inDraw = (t >= 2.15 && t < 9.15) || (t >= 26.5 && t < 29.9);
   return (
     <AbsoluteFill>
       <Paper />
       <Chrome />
-      {!inBrand && !inLabels && t < 35.2 && t >= 2.15 && (
+      {!inBrand && !inLabels && !inDraw && t < 35.2 && t >= 2.15 && (
         <Card>
           {SHOTS.map(([a, l, s, f, bw], i) => (
             <Clip key={i} src={s} at={a} len={l} from={f} bw={bw} />
           ))}
         </Card>
       )}
+      {inDraw && <DrawScenes t={t} />}
       {inQ && (
         <>
           <QBubble t={t} at={11.4} x={120} y={760} r={-6} text="إيش سر عطرك؟" />
@@ -283,6 +282,90 @@ const Story: React.FC = () => {
   );
 };
 
+/* ───────── hand-drawn scenes (replace part of the raw footage) ───────── */
+const Disc: React.FC<{t: number; at: number; color: string; cx: number; cy: number; r: number}> = ({t, at, color, cx, cy, r}) => {
+  const k = p(q12(t), at, 0.35, Easing.bezier(0.34, 1.4, 0.64, 1));
+  return <circle cx={cx} cy={cy} r={r * k} fill={color} />;
+};
+const Label: React.FC<{t: number; at: number; x: number; y: number; text: string; arrow?: string}> = ({t, at, x, y, text, arrow}) => (
+  <>
+    {q12(t) >= at && (
+      <text x={x} y={y} fontFamily={AR} fontSize={78} fill={INK} textAnchor="middle" style={{WebkitTextStroke: '1.6px ' + INK}}>
+        {text}
+      </text>
+    )}
+    {arrow && <Ink t={t} at={at + 0.1} dur={0.35} w={7} d={arrow} />}
+  </>
+);
+const DrawScenes: React.FC<{t: number}> = ({t}) => (
+  <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: 'absolute', inset: 0}}>
+    {t < 5.5 && (
+      // تخيل شخص، وين ما يروح يلفت الأنظار
+      <g>
+        <Disc t={t} at={2.2} color={C.red} cx={540} cy={1240} r={360} />
+        <g transform="translate(300 900) scale(1.2)">
+          <Man t={t} at={2.3} look={Math.sin(t * 2)} />
+        </g>
+        <Eyes t={t} at={3.6} x={150} y={820} s={1.1} />
+        <Eyes t={t} at={3.85} x={930} y={900} s={0.9} />
+        <Eyes t={t} at={4.1} x={120} y={1560} s={0.8} />
+        <Eyes t={t} at={4.3} x={950} y={1520} s={1.0} />
+        <Ink t={t} at={3.7} dur={0.3} w={5} d="M190 860 L300 980" />
+        <Ink t={t} at={3.95} dur={0.3} w={5} d="M895 940 L790 1030" />
+        <Label t={t} at={2.6} x={830} y={760} text="هو" arrow="M820 790 Q800 860 730 900" />
+      </g>
+    )}
+    {t >= 5.5 && t < 7.75 && (
+      // مو بصوته، ولا بشكله
+      <g>
+        <Disc t={t} at={5.5} color={C.brown} cx={300} cy={1120} r={210} />
+        <Disc t={t} at={6.3} color="#B98C82" cx={780} cy={1420} r={210} />
+        {/* voice: mouth + sound waves */}
+        <g transform="translate(300 1120)">
+          <Ink t={t} at={5.6} d="M-70 0 Q0 60 70 0 Q0 -30 -70 0 Z" fill={FILL} w={8} />
+          <Ink t={t} at={5.8} d="M100 -50 Q130 0 100 50" w={8} />
+          <Ink t={t} at={5.9} d="M135 -80 Q180 0 135 80" w={8} />
+        </g>
+        <Cross t={t} at={6.0} x={300} y={1120} s={1.6} />
+        {/* looks: face outline */}
+        <g transform="translate(780 1420)">
+          <Ink t={t} at={6.4} d="M-80 -20 Q-80 -120 0 -120 Q80 -120 80 -20 Q80 110 0 112 Q-80 110 -80 -20 Z" fill={FILL} w={8} />
+          <Ink t={t} at={6.6} d="M-34 -20 l0.1 0 M34 -20 l0.1 0" w={14} dur={0.1} />
+          <Ink t={t} at={6.7} d="M-30 50 Q0 70 30 50" w={7} dur={0.2} />
+        </g>
+        <Cross t={t} at={6.95} x={780} y={1420} s={1.6} />
+      </g>
+    )}
+    {t >= 7.75 && t < 9.15 && (
+      // السر كله كان في ريحته
+      <g>
+        <Disc t={t} at={7.75} color={C.red} cx={540} cy={1260} r={360} />
+        <g transform="translate(300 940) scale(1.2)">
+          <Man t={t} at={7.8} />
+        </g>
+        <Scent t={t} at={8.2} x={310} y={1080} color={C.beige} />
+        <Scent t={t} at={8.35} x={800} y={1080} color={C.beige} />
+        <Label t={t} at={8.5} x={230} y={760} text="السر" arrow="M260 790 Q300 860 340 930" />
+      </g>
+    )}
+    {t >= 26.5 && t < 29.9 && (
+      // ويترك أثر مو سهل ينسى — a trail of scent marks wherever he walked
+      <g>
+        <Ink t={t} at={26.55} dur={1.4} w={8} color={C.brown} d="M120 1760 C 300 1600, 160 1420, 420 1320 S 760 1180, 640 980 S 820 760, 960 720" />
+        {[{x: 160, y: 1700, a: 26.9}, {x: 400, y: 1330, a: 27.3}, {x: 660, y: 1040, a: 27.7}, {x: 930, y: 730, a: 28.1}].map((s2, i) => (
+          <g key={i} transform={`translate(${s2.x} ${s2.y})`}>
+            {q12(t) >= s2.a && <circle r={62} fill={C.red} />}
+            {q12(t) >= s2.a && <Scent t={t} at={s2.a + 0.1} x={0} y={-30} color={C.beige} n={2} />}
+          </g>
+        ))}
+        <g transform="translate(700 1360) scale(1.25)">
+          <Bottle t={t} at={26.7} />
+        </g>
+      </g>
+    )}
+  </svg>
+);
+
 /* ───────── intro seal, end card, reaction, final stamp ───────── */
 const Intro: React.FC = () => {
   const t = useT();
@@ -297,8 +380,8 @@ const Intro: React.FC = () => {
   );
 };
 const EndCard: React.FC = () => {
-  const t = useT() + 35.2;
-  const k = p(t, 35.3, 0.8);
+  const t = useT() + END_AT;
+  const k = p(t, END_AT + 0.1, 0.8);
   return (
     <AbsoluteFill>
       <Paper color={C.red} />
@@ -309,15 +392,15 @@ const EndCard: React.FC = () => {
         ))}
       </svg>
       <div style={{position: 'absolute', left: W / 2 - 160, top: 420}}>
-        <Seal t={t} at={35.3} size={320} color="beige" />
+        <Seal t={t} at={END_AT + 0.1} size={320} color="beige" />
       </div>
       <div style={{position: 'absolute', left: 0, right: 0, top: 880, display: 'flex', justifyContent: 'center', opacity: k, transform: `translateY(${(1 - k) * 30}px)`}}>
         <Img src={staticFile('brand/logo-beige.png')} style={{width: 520}} />
       </div>
-      <div dir="rtl" style={{position: 'absolute', left: 0, right: 0, top: 1580, textAlign: 'center', fontFamily: AR, fontSize: 68, color: C.beige, visibility: t >= 36.4 ? 'visible' : 'hidden'}}>
+      <div dir="rtl" style={{position: 'absolute', left: 0, right: 0, top: 1580, textAlign: 'center', fontFamily: AR, fontSize: 68, color: C.beige, visibility: t >= END_AT + 1.2 ? 'visible' : 'hidden'}}>
         عبق يمتد أثره
       </div>
-      <div style={{position: 'absolute', left: 0, right: 0, top: 1700, textAlign: 'center', fontFamily: EN, fontSize: 40, color: C.beige, opacity: 0.85, visibility: t >= 37.0 ? 'visible' : 'hidden'}}>
+      <div style={{position: 'absolute', left: 0, right: 0, top: 1700, textAlign: 'center', fontFamily: EN, fontSize: 40, color: C.beige, opacity: 0.85, visibility: t >= END_AT + 1.8 ? 'visible' : 'hidden'}}>
         www.mouge-sa.com
       </div>
       <Chrome light />
@@ -374,19 +457,19 @@ export const Film: React.FC = () => (
     <Sequence from={sec(2.15)} durationInFrames={sec(35.2 - 2.15)}>
       <StoryFrom offset={2.15} />
     </Sequence>
-    <Sequence from={sec(35.2)} durationInFrames={sec(REACT_AT - 35.2)}>
-      <EndCard />
-    </Sequence>
     <Sequence from={sec(REACT_AT)} durationInFrames={sec(REACT_LEN)}>
       <ReactionScene />
     </Sequence>
-    <Sequence from={sec(REACT_AT + REACT_LEN)}>
+    <Sequence from={sec(END_AT)} durationInFrames={sec(FINAL_AT - END_AT)}>
+      <EndCard />
+    </Sequence>
+    <Sequence from={sec(FINAL_AT)}>
       <Final />
     </Sequence>
     <Wipe at={2.15} color={C.red} />
-    <Wipe at={35.2} color={C.brown} />
     <Wipe at={REACT_AT} color={C.black} />
-    <Wipe at={REACT_AT + REACT_LEN} color={C.red} />
+    <Wipe at={END_AT} color={C.brown} />
+    <Wipe at={FINAL_AT} color={C.red} />
 
     <Sequence from={sec(VO_AT)}>
       <Audio src={staticFile('media/vo.wav')} />
