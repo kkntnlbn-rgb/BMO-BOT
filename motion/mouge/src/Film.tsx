@@ -24,9 +24,12 @@ const p = (t: number, a: number, d: number, e = ease) => interpolate(t, [a, a + 
 const q12 = (t: number) => Math.floor(t * 12) / 12;
 
 const VO_AT = 1.0; // voice-over starts after a 1s seal intro
-const REACT_AT = 35.2; // reaction right after the story, before the closing (with its own sound)
+/** the film opens straight into the story: global time = story clock − SHIFT */
+const SHIFT = 2.0;
+const STORY_END = 35.2; // story clock
+const REACT_AT = STORY_END - SHIFT; // reaction right after the story, before the closing (with its own sound)
 const END_AT = REACT_AT + 7.13;
-const FINAL_AT = 48.6;
+const FINAL_AT = 47.6;
 const REACT_LEN = 7.13;
 
 /* ───────── voice-over windows (pauses measured in vo.wav) → captions ───────── */
@@ -129,7 +132,7 @@ const Clip: React.FC<{src: 'A' | 'B'; at: number; len: number; from: number; bw?
   </Sequence>
 );
 /** the Siyaq card: rounded window in the middle; shots hard-cut inside it */
-const CARD = {x: 60, y: 660, w: 960, h: 1180};
+const CARD = {x: 60, y: 720, w: 960, h: 1120};
 const Card: React.FC<{children: React.ReactNode; style?: React.CSSProperties}> = ({children, style}) => (
   <div style={{position: 'absolute', left: CARD.x, top: CARD.y, width: CARD.w, height: CARD.h, borderRadius: 34, overflow: 'hidden', background: C.black, boxShadow: '0 24px 50px rgba(34,13,12,.22)', ...style}}>
     {children}
@@ -137,44 +140,63 @@ const Card: React.FC<{children: React.ReactNode; style?: React.CSSProperties}> =
   </div>
 );
 
-/* ───────── captions: words pop in exactly when spoken (no tween), group hard-cuts ───────── */
-const Line: React.FC<{t: number; ws: Word[]; size: number; bold?: boolean; hl?: string[]; color?: string}> = ({t, ws, size, bold, hl = [], color = C.black}) => (
-  <div dir="rtl" style={{display: 'flex', flexWrap: 'wrap', columnGap: size * 0.24, rowGap: size * 0.05, justifyContent: 'flex-start', fontFamily: AR, fontSize: size, lineHeight: 1.25, color}}>
-    {ws.map((x, i) => {
-      const isHl = hl.includes(x.w);
-      return (
-        <span
-          key={i}
-          style={{
-            visibility: t >= x.t ? 'visible' : 'hidden',
-            WebkitTextStroke: bold ? `${size * 0.022}px currentColor` : undefined,
-            background: isHl ? C.red : undefined,
-            color: isHl ? C.beige : undefined,
-            padding: isHl ? '0 14px 6px' : undefined,
-            borderRadius: isHl ? 6 : undefined,
-          }}
-        >
-          {x.w}
-        </span>
-      );
-    })}
-  </div>
-);
+/* ───────── captions: Siyaq rows — a translucent brand band sweeps in, words ease in softly ───────── */
+type Row = {ws: Word[]; size: number; bold?: boolean};
+const rowAt = (r: Row) => r.ws[0].t - 0.16;
+const BandRow: React.FC<{t: number; r: Row; hl?: string[]; color: string; band: string; accent: string}> = ({t, r, hl = [], color, band, accent}) => {
+  const kb = p(t, rowAt(r), 0.38, Easing.bezier(0.22, 1, 0.36, 1));
+  const {size} = r;
+  return (
+    <div style={{position: 'relative', alignSelf: 'flex-start', padding: `${size * 0.02}px ${size * 0.16}px ${size * 0.1}px`}}>
+      <div style={{position: 'absolute', inset: 0, background: band, borderRadius: 4, transform: `scaleX(${kb})`, transformOrigin: '100% 50%'}} />
+      <div dir="rtl" style={{position: 'relative', display: 'flex', columnGap: size * 0.24, fontFamily: AR, fontSize: size, lineHeight: 1.22, color, whiteSpace: 'nowrap'}}>
+        {r.ws.map((x, i) => {
+          const k = p(t, x.t - 0.08, 0.42, Easing.bezier(0.16, 1, 0.3, 1));
+          return (
+            <span
+              key={i}
+              style={{
+                opacity: k,
+                filter: k < 1 ? `blur(${(1 - k) * 8}px)` : undefined,
+                transform: `translate(${(1 - k) * -18}px, ${(1 - k) * 16}px)`,
+                display: 'inline-block',
+                WebkitTextStroke: r.bold ? `${size * 0.024}px currentColor` : undefined,
+                color: hl.includes(x.w) ? accent : undefined,
+              }}
+            >
+              {x.w}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+/** a block of rows that leaves softly (fade + lift + blur) at `out` */
+const Block: React.FC<{t: number; rows: Row[]; out?: number; hl?: string[]; light?: boolean}> = ({t, rows, out = 999, hl, light}) => {
+  const ko = p(t, out - 0.34, 0.34, inOut);
+  if (ko >= 1) return null;
+  return (
+    <div style={{position: 'absolute', right: 52, left: 40, top: 214, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10, opacity: 1 - ko, transform: `translateY(${ko * -26}px)`, filter: ko > 0 ? `blur(${ko * 7}px)` : undefined}}>
+      {rows.map((r, i) => (
+        <BandRow key={i} t={t} r={r} hl={hl} color={light ? C.beige : C.black} band={light ? 'rgba(214,200,189,.26)' : 'rgba(104,16,15,.22)'} accent={light ? C.beige : C.red} />
+      ))}
+    </div>
+  );
+};
+const SMALL = 74;
+const BIG = 112;
+const groupRows = (g: number): Row[] => [
+  ...GROUPS[g].small.map((i) => ({ws: words(i), size: SMALL})),
+  ...GROUPS[g].big.map((i) => ({ws: words(i), size: BIG, bold: true})),
+];
+/** every caption row start (story clock) — one soft click each */
+const ROW_TIMES = GROUPS.flatMap((_, g) => groupRows(g).map(rowAt));
 const Captions: React.FC<{light?: boolean}> = ({light}) => {
   const t = useT();
   const g = GROUPS.findIndex((_, i) => t >= gStart(i) && t < gEnd(i));
-  if (g < 0 || t < VO_AT + 1.2) return null;
-  const G = GROUPS[g];
-  const sm = G.small.flatMap(words);
-  const bg = G.big.flatMap(words);
-  const col = light ? C.beige : C.black;
-  return (
-    <div style={{position: 'absolute', right: 64, left: 64, top: 236}}>
-      <Line t={t} ws={sm} size={58} color={col} />
-      <div style={{height: 8}} />
-      <Line t={t} ws={bg} size={96} bold hl={G.hl} color={col} />
-    </div>
-  );
+  if (g < 0 || t < VO_AT + 1.1) return null;
+  return <Block t={t} rows={groupRows(g)} out={g < GROUPS.length - 1 ? gEnd(g) : undefined} hl={GROUPS[g].hl} light={light} />;
 };
 
 /* ───────── paper-motion pieces (stop-motion, 12fps) ───────── */
@@ -224,12 +246,12 @@ const Story: React.FC = () => {
   const inBrand = t >= 19.7 && t < 22.2;
   const inLabels = t >= 22.2 && t < 26.5;
   const labels = ['amara', 'veldor', 'noctava'];
-  const inDraw = (t >= 2.15 && t < 9.15) || (t >= 26.5 && t < 29.9);
+  const inDraw = (t < 9.15) || (t >= 26.5 && t < 29.9);
   return (
     <AbsoluteFill>
       <Paper />
       <Chrome />
-      {!inBrand && !inLabels && !inDraw && t < 35.2 && t >= 2.15 && (
+      {!inBrand && !inLabels && !inDraw && t < STORY_END && (
         <Card>
           {SHOTS.map(([a, l, s, f, bw], i) => (
             <Clip key={i} src={s} at={a} len={l} from={f} bw={bw} />
@@ -302,9 +324,9 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => (
     {t < 5.5 && (
       // تخيل شخص، وين ما يروح يلفت الأنظار
       <g>
-        <Disc t={t} at={2.2} color={C.red} cx={540} cy={1240} r={360} />
+        <Disc t={t} at={2.0} color={C.red} cx={540} cy={1240} r={360} />
         <g transform="translate(300 900) scale(1.2)">
-          <Man t={t} at={2.3} look={Math.sin(t * 2)} />
+          <Man t={t} at={2.05} look={Math.sin(t * 2)} />
         </g>
         <Eyes t={t} at={3.6} x={150} y={820} s={1.1} />
         <Eyes t={t} at={3.85} x={930} y={900} s={0.9} />
@@ -407,6 +429,10 @@ const EndCard: React.FC = () => {
     </AbsoluteFill>
   );
 };
+const REACT_ROWS: Row[] = [
+  {ws: [{w: 'وهذا', t: 0.35}, {w: 'الأثر', t: 0.6}], size: SMALL},
+  {ws: [{w: 'لما', t: 0.95}, {w: 'تهدي', t: 1.15}, {w: 'عطر', t: 1.4}, {w: 'من', t: 1.6}, {w: 'موج', t: 1.75}], size: BIG, bold: true},
+];
 const ReactionScene: React.FC = () => {
   const t = useT();
   const k = p(q12(t), 0, 0.5, inOut);
@@ -414,11 +440,7 @@ const ReactionScene: React.FC = () => {
     <AbsoluteFill>
       <Paper />
       <Chrome />
-      <div style={{position: 'absolute', right: 64, left: 64, top: 236}}>
-        <Line t={t} ws={[{w: 'وهذا', t: 0.2}, {w: 'الأثر', t: 0.45}]} size={58} />
-        <div style={{height: 8}} />
-        <Line t={t} ws={[{w: 'لما', t: 0.75}, {w: 'تهدي', t: 0.95}, {w: 'عطر', t: 1.2}, {w: 'من', t: 1.4}, {w: 'موج', t: 1.55}]} size={96} bold hl={['موج']} />
-      </div>
+      <Block t={t} rows={REACT_ROWS} hl={['موج']} />
       <div style={{position: 'absolute', left: CARD.x, top: CARD.y + (1 - k) * 1300, width: CARD.w, height: CARD.h, borderRadius: 34, overflow: 'hidden', background: C.black, transform: `rotate(${(1 - k) * 6}deg)`}}>
         <OffthreadVideo src={staticFile('media/reaction.mp4')} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
         <Mesh />
@@ -451,11 +473,8 @@ const Wipe: React.FC<{at: number; color: string}> = ({at, color}) => {
 
 export const Film: React.FC = () => (
   <AbsoluteFill style={{background: C.paper}}>
-    <Sequence durationInFrames={sec(2.2)}>
-      <Intro />
-    </Sequence>
-    <Sequence from={sec(2.15)} durationInFrames={sec(35.2 - 2.15)}>
-      <StoryFrom offset={2.15} />
+    <Sequence durationInFrames={sec(REACT_AT)}>
+      <StoryFrom offset={SHIFT} />
     </Sequence>
     <Sequence from={sec(REACT_AT)} durationInFrames={sec(REACT_LEN)}>
       <ReactionScene />
@@ -466,17 +485,21 @@ export const Film: React.FC = () => (
     <Sequence from={sec(FINAL_AT)}>
       <Final />
     </Sequence>
-    <Wipe at={2.15} color={C.red} />
     <Wipe at={REACT_AT} color={C.black} />
     <Wipe at={END_AT} color={C.brown} />
     <Wipe at={FINAL_AT} color={C.red} />
 
-    <Sequence from={sec(VO_AT)}>
-      <Audio src={staticFile('media/vo.wav')} />
-    </Sequence>
+    {/* voice-over: file second 0 sits at story clock VO_AT */}
+    <Audio src={staticFile('media/vo.wav')} startFrom={sec(SHIFT - VO_AT)} />
     <Sequence from={sec(REACT_AT)} durationInFrames={sec(REACT_LEN)}>
       <Audio src={staticFile('media/reaction.mp4')} volume={0.9} />
     </Sequence>
+    {/* a very soft click on every caption row */}
+    {[...ROW_TIMES.map((x) => x - SHIFT).filter((x) => x >= 0 && x < REACT_AT), ...REACT_ROWS.map((r) => REACT_AT + rowAt(r))].map((x, i) => (
+      <Sequence key={i} from={sec(x)} durationInFrames={sec(0.3)}>
+        <Audio src={staticFile('sfx/click.wav')} volume={0.09} />
+      </Sequence>
+    ))}
   </AbsoluteFill>
 );
 
