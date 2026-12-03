@@ -141,7 +141,7 @@ const Card: React.FC<{children: React.ReactNode; style?: React.CSSProperties}> =
 );
 
 /* ───────── captions: Siyaq rows — a translucent brand band sweeps in, words ease in softly ───────── */
-type Row = {ws: Word[]; size: number; bold?: boolean};
+type Row = {ws: Word[]; size: number; bold?: boolean; instant?: boolean};
 const rowAt = (r: Row) => r.ws[0].t - 0.16;
 const BandRow: React.FC<{t: number; r: Row; hl?: string[]; color: string; band?: string; accent: string}> = ({t, r, hl = [], color, band, accent}) => {
   const kb = p(t, rowAt(r), 0.38, Easing.bezier(0.22, 1, 0.36, 1));
@@ -151,14 +151,14 @@ const BandRow: React.FC<{t: number; r: Row; hl?: string[]; color: string; band?:
       {band && <div style={{position: 'absolute', inset: 0, background: band, borderRadius: 4, transform: `scaleX(${kb})`, transformOrigin: '100% 50%'}} />}
       <div dir="rtl" style={{position: 'relative', display: 'flex', columnGap: size * 0.24, fontFamily: AR, fontSize: size, lineHeight: 1.22, color, whiteSpace: 'nowrap'}}>
         {r.ws.map((x, i) => {
-          const k = p(t, x.t - 0.08, 0.42, Easing.bezier(0.16, 1, 0.3, 1));
+          const k = r.instant ? (t >= x.t ? 1 : 0) : p(t, x.t - 0.08, 0.42, Easing.bezier(0.16, 1, 0.3, 1));
           return (
             <span
               key={i}
               style={{
                 opacity: k,
                 filter: k < 1 ? `blur(${(1 - k) * 8}px)` : undefined,
-                transform: `translate(${(1 - k) * -18}px, ${(1 - k) * 16}px)`,
+                transform: `translateY(${(1 - k) * 34}px)`,
                 display: 'inline-block',
                 WebkitTextStroke: r.bold ? `${size * 0.024}px currentColor` : undefined,
                 color: hl.includes(x.w) ? accent : undefined,
@@ -186,9 +186,11 @@ const Block: React.FC<{t: number; rows: Row[]; out?: number; hl?: string[]; ligh
 };
 const SMALL = 74;
 const BIG = 112;
+/** some groups ease up from below with blur, the rest just appear on the word (no motion) */
+const SOFT = [0, 2, 4, 6];
 const groupRows = (g: number): Row[] => [
-  ...GROUPS[g].small.map((i) => ({ws: words(i), size: SMALL})),
-  ...GROUPS[g].big.map((i) => ({ws: words(i), size: BIG, bold: true})),
+  ...GROUPS[g].small.map((i) => ({ws: words(i), size: SMALL, instant: !SOFT.includes(g)})),
+  ...GROUPS[g].big.map((i) => ({ws: words(i), size: BIG, bold: true, instant: !SOFT.includes(g)})),
 ];
 /** every caption row start (story clock) — one soft click each */
 const ROW_TIMES = GROUPS.flatMap((_, g) => groupRows(g).map(rowAt));
