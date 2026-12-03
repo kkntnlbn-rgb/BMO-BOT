@@ -143,12 +143,12 @@ const Card: React.FC<{children: React.ReactNode; style?: React.CSSProperties}> =
 /* ───────── captions: Siyaq rows — a translucent brand band sweeps in, words ease in softly ───────── */
 type Row = {ws: Word[]; size: number; bold?: boolean};
 const rowAt = (r: Row) => r.ws[0].t - 0.16;
-const BandRow: React.FC<{t: number; r: Row; hl?: string[]; color: string; band: string; accent: string}> = ({t, r, hl = [], color, band, accent}) => {
+const BandRow: React.FC<{t: number; r: Row; hl?: string[]; color: string; band?: string; accent: string}> = ({t, r, hl = [], color, band, accent}) => {
   const kb = p(t, rowAt(r), 0.38, Easing.bezier(0.22, 1, 0.36, 1));
   const {size} = r;
   return (
-    <div style={{position: 'relative', alignSelf: 'flex-start', padding: `${size * 0.02}px ${size * 0.16}px ${size * 0.1}px`}}>
-      <div style={{position: 'absolute', inset: 0, background: band, borderRadius: 4, transform: `scaleX(${kb})`, transformOrigin: '100% 50%'}} />
+    <div style={{position: 'relative', padding: `${size * 0.02}px ${size * 0.16}px ${size * 0.1}px`}}>
+      {band && <div style={{position: 'absolute', inset: 0, background: band, borderRadius: 4, transform: `scaleX(${kb})`, transformOrigin: '100% 50%'}} />}
       <div dir="rtl" style={{position: 'relative', display: 'flex', columnGap: size * 0.24, fontFamily: AR, fontSize: size, lineHeight: 1.22, color, whiteSpace: 'nowrap'}}>
         {r.ws.map((x, i) => {
           const k = p(t, x.t - 0.08, 0.42, Easing.bezier(0.16, 1, 0.3, 1));
@@ -173,13 +173,13 @@ const BandRow: React.FC<{t: number; r: Row; hl?: string[]; color: string; band: 
   );
 };
 /** a block of rows that leaves softly (fade + lift + blur) at `out` */
-const Block: React.FC<{t: number; rows: Row[]; out?: number; hl?: string[]; light?: boolean}> = ({t, rows, out = 999, hl, light}) => {
+const Block: React.FC<{t: number; rows: Row[]; out?: number; hl?: string[]; light?: boolean; banded?: boolean}> = ({t, rows, out = 999, hl, light, banded}) => {
   const ko = p(t, out - 0.34, 0.34, inOut);
   if (ko >= 1) return null;
   return (
     <div style={{position: 'absolute', right: 52, left: 40, top: 214, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10, opacity: 1 - ko, transform: `translateY(${ko * -26}px)`, filter: ko > 0 ? `blur(${ko * 7}px)` : undefined}}>
       {rows.map((r, i) => (
-        <BandRow key={i} t={t} r={r} hl={hl} color={light ? C.beige : C.black} band={light ? 'rgba(214,200,189,.26)' : 'rgba(104,16,15,.22)'} accent={light ? C.beige : C.red} />
+        <BandRow key={i} t={t} r={r} hl={hl} color={light ? C.beige : C.black} band={banded ? (light ? 'rgba(214,200,189,.26)' : 'rgba(104,16,15,.22)') : undefined} accent={light ? C.beige : C.red} />
       ))}
     </div>
   );
@@ -196,7 +196,7 @@ const Captions: React.FC<{light?: boolean}> = ({light}) => {
   const t = useT();
   const g = GROUPS.findIndex((_, i) => t >= gStart(i) && t < gEnd(i));
   if (g < 0 || t < VO_AT + 1.1) return null;
-  return <Block t={t} rows={groupRows(g)} out={g < GROUPS.length - 1 ? gEnd(g) : undefined} hl={GROUPS[g].hl} light={light} />;
+  return <Block t={t} rows={groupRows(g)} out={g === 0 ? gEnd(g) : undefined} hl={GROUPS[g].hl} light={light} banded={g === 0} />;
 };
 
 /* ───────── paper-motion pieces (stop-motion, 12fps) ───────── */
@@ -267,17 +267,7 @@ const Story: React.FC = () => {
           <QBubble t={t} at={13.2} x={560} y={1640} r={-5} text="من وين؟" />
         </>
       )}
-      {inBrand && (
-        <AbsoluteFill>
-          <Strip t={t} at={19.7} color={C.black} x={0} w={W / 3 + 20} />
-          <Strip t={t} at={19.82} color={C.brown} x={W / 3} w={W / 3 + 20} />
-          <Strip t={t} at={19.94} color={C.red} x={(2 * W) / 3} w={W / 3 + 20} />
-          <div style={{position: 'absolute', left: 0, right: 0, top: 820, display: 'flex', justifyContent: 'center', opacity: q12(t) >= 20.4 ? 1 : 0}}>
-            <Img src={staticFile('brand/logo-beige.png')} style={{width: 620, transform: `scale(${1 + (t - 20.4) * 0.02})`}} />
-          </div>
-          <Chrome light />
-        </AbsoluteFill>
-      )}
+      {inBrand && <BrandScene t={t} />}
       {inLabels && (
         <AbsoluteFill>
           {labels.map((n, i) => {
@@ -300,6 +290,61 @@ const Story: React.FC = () => {
       )}
       {!inBrand && <Captions />}
       {inBrand && <Captions light />}
+    </AbsoluteFill>
+  );
+};
+
+/* ───────── «موج» reveal: torn crimson sheet, drawn waves, the seal stamps on the word ───────── */
+const TORN = (() => {
+  let d = `M0 ${H + 40} L0 70`;
+  for (let x = 0; x <= W; x += 36) d += ` L${x} ${70 + (random('torn' + x) - 0.5) * 46}`;
+  return d + ` L${W} ${H + 40} Z`;
+})();
+const BrandScene: React.FC<{t: number}> = ({t}) => {
+  const tq = q12(t);
+  const rise = p(tq, 19.7, 0.45, Easing.bezier(0.2, 1.2, 0.4, 1));
+  const stamp = p(t, 20.75, 0.32, Easing.bezier(0.34, 1.7, 0.64, 1));
+  const hit = t >= 20.75 && t < 20.92 ? 1 : 0;
+  const push = 1 + Math.max(0, t - 19.7) * 0.025;
+  const word = p(t, 21.0, 0.45, ease);
+  return (
+    <AbsoluteFill style={{transform: `scale(${push}) translateY(${hit * 6}px)`}}>
+      {/* torn crimson sheet slides up over the paper */}
+      <svg width={W} height={H + 80} style={{position: 'absolute', left: 0, top: (1 - rise) * (H + 140) - 40, transform: `rotate(${(1 - rise) * -4}deg)`, filter: 'drop-shadow(0 -14px 24px rgba(34,13,12,.3))'}}>
+        <path d={TORN} fill={C.red} />
+        <path d={TORN} fill="none" stroke={C.beige} strokeOpacity={0.35} strokeWidth={3} />
+      </svg>
+      {/* brand waves drawn by hand across the sheet */}
+      <svg width={W} height={H} style={{position: 'absolute', inset: 0, opacity: rise}}>
+        {Array.from({length: 6}, (_, i) => {
+          const y = 1480 + i * 72;
+          const d = `M -60 ${y} q 70 -46 140 0 t 140 0 t 140 0 t 140 0 t 140 0 t 140 0 t 140 0 t 140 0 t 140 0`;
+          return (
+            <g key={i} transform={`translate(${Math.sin(tq * 2 + i) * 14} 0)`}>
+              <Ink t={t} at={19.95 + i * 0.07} dur={0.55} w={i % 2 ? 6 : 10} color={i % 3 === 1 ? C.brown : C.beige} d={d} />
+            </g>
+          );
+        })}
+      </svg>
+      {/* ink burst when the seal lands */}
+      <svg width={W} height={H} style={{position: 'absolute', inset: 0}}>
+        {Array.from({length: 12}, (_, i) => {
+          const a = (i / 12) * Math.PI * 2;
+          const r1 = 250, r2 = 330 + (i % 2) * 40;
+          return <Ink key={i} t={t} at={20.8} dur={0.25} w={7} color={C.beige} d={`M${540 + Math.cos(a) * r1} ${1010 + Math.sin(a) * r1} L${540 + Math.cos(a) * r2} ${1010 + Math.sin(a) * r2}`} />;
+        })}
+      </svg>
+      {/* the seal stamps down exactly on «موج» */}
+      {t >= 20.75 && (
+        <div style={{position: 'absolute', left: 540 - 200, top: 1010 - 200, width: 400, height: 400, transform: `scale(${2.2 - 1.2 * stamp}) rotate(${(1 - stamp) * -50}deg)`, opacity: Math.min(1, stamp * 3), filter: `drop-shadow(0 ${16 * stamp}px 20px rgba(0,0,0,.35))`}}>
+          <Img src={staticFile('brand/mark-beige.png')} style={{width: '100%', height: '100%'}} />
+        </div>
+      )}
+      {/* wordmark unmasks from the right under the seal */}
+      <div style={{position: 'absolute', left: 0, right: 0, top: 1290, display: 'flex', justifyContent: 'center', clipPath: `inset(-10% 0 -10% ${(1 - word) * 100}%)`, transform: `translateY(${(1 - word) * 20}px)`}}>
+        <Img src={staticFile('brand/wordmark-beige.png')} style={{width: 420}} />
+      </div>
+      <Chrome light />
     </AbsoluteFill>
   );
 };
