@@ -3,8 +3,8 @@
   "private": true,
   "scripts": {
     "studio": "remotion studio",
-    "render": "remotion render Mouge out/mouge.mp4",
-    "still": "remotion still LOH out/still.png"
+    "render": "remotion render Mouge out/Mouge-50s.mp4 --concurrency=4",
+    "still": "remotion still Mouge out/still.png"
   },
   "dependencies": {
     "@fontsource/amiri": "^5.3.0",

@@ -2,9 +2,9 @@ import React from 'react';
 import {AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, random, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {loadFont} from '@remotion/fonts';
 import {Bottle, Cross, Eyes, FILL, INK, Ink, Man, Scent} from './Drawings';
+import {C, Panel, applyCfg, cfg, hexA} from './config';
 
 /* ───────── Mouge brand (guidelines PDF) ───────── */
-const C = {red: '#68100F', beige: '#D6C8BD', paper: '#DDD1C6', black: '#220D0C', brown: '#834D43'};
 const AR = 'Panorama Naskh';
 const EN = 'Amiri';
 loadFont({family: AR, url: staticFile('fonts/PanoramaNaskh-Regular.otf')});
@@ -21,7 +21,7 @@ const ease = Easing.bezier(0.25, 1, 0.5, 1);
 const inOut = Easing.bezier(0.65, 0, 0.35, 1);
 const p = (t: number, a: number, d: number, e = ease) => interpolate(t, [a, a + d], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: e});
 /** paper / stop-motion feel: quantise motion time to 12fps */
-const q12 = (t: number) => Math.floor(t * 12) / 12;
+const q12 = (t: number) => Math.floor(t * cfg.stopMotionFps) / cfg.stopMotionFps;
 
 const VO_AT = 1.0; // voice-over starts after a 1s seal intro
 /** the film opens straight into the story: global time = story clock − SHIFT */
@@ -33,32 +33,14 @@ const FINAL_AT = 47.6;
 const REACT_LEN = 7.13;
 
 /* ───────── voice-over windows (pauses measured in vo.wav) → captions ───────── */
-const WIN: [number, number, string][] = [
-  [1.28, 2.02, 'تخيل شخص،'],
-  [2.37, 4.09, 'وين ما يروح يلفت الأنظار،'],
-  [4.56, 6.52, 'مو بصوته، ولا بشكله،'],
-  [6.87, 7.74, 'السر كله'],
-  [8.13, 9.25, 'كان في ريحته.'],
-  [9.77, 10.86, 'الكل صار يسأله:'],
-  [11.38, 12.28, 'إيش سر عطرك؟'],
-  [12.63, 13.42, 'وإيش نوعه؟'],
-  [13.88, 14.48, 'ومن هنا'],
-  [14.9, 16.62, 'قرر ينقل هالحضور'],
-  [16.92, 18.5, 'ويكشف سره للناس،'],
-  [18.79, 19.52, 'ويأسس براند'],
-  [19.78, 20.98, '«موج»،'],
-  [21.28, 22.99, 'براند كل عطر فيه'],
-  [23.34, 25.2, 'يفرض حضوره بطريقته،'],
-  [25.56, 26.71, 'ويترك أثر'],
-  [27.04, 28.39, 'مو سهل ينسى.'],
-  [29.03, 30.57, 'اختار عطرك من موج،'],
-  [30.9, 32.39, 'واترك أثرك'],
-  [32.79, 33.93, 'يبقى وين ما تروح.'],
-];
+const WIN = (i: number): [number, number, string] => {
+  const l = cfg.lines[i];
+  return [l.start, l.end, l.text.trim()];
+};
 type Word = {w: string; t: number};
 const words = (i: number): Word[] => {
-  const [a, b, s] = WIN[i];
-  const ws = s.split(' ');
+  const [a, b, s] = WIN(i);
+  const ws = s.split(/\s+/).filter(Boolean);
   const tot = ws.reduce((n, w) => n + w.length, 0);
   let acc = 0;
   return ws.map((w) => {
@@ -78,20 +60,21 @@ const GROUPS: {small: number[]; big: number[]; hl?: string[]}[] = [
   {small: [15], big: [16], hl: ['ينسى.']},
   {small: [17], big: [18, 19], hl: ['أثرك']},
 ];
+const hlOf = (g: number) => cfg.groups[g].highlight.split(/[,،\s]+/).filter(Boolean);
 const gStart = (g: number) => (g === 0 ? 0 : words(GROUPS[g].small[0])[0].t - 0.05);
 const gEnd = (g: number) => (g < GROUPS.length - 1 ? gStart(g + 1) : VO_AT + 34.3);
 
 /* ───────── paper ground ───────── */
 const Paper: React.FC<{color?: string}> = ({color = C.paper}) => (
   <AbsoluteFill style={{background: color}}>
-    <svg width={W} height={H} style={{position: 'absolute', mixBlendMode: 'multiply', opacity: 0.55}}>
+    <svg width={W} height={H} style={{position: 'absolute', mixBlendMode: 'multiply', opacity: cfg.paperGrain}}>
       <filter id="fib">
         <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" seed={7} />
         <feColorMatrix type="matrix" values="0 0 0 0 0.55  0 0 0 0 0.48  0 0 0 0 0.42  0 0 0 0.22 0" />
       </filter>
       <rect width={W} height={H} filter="url(#fib)" />
     </svg>
-    <svg width={W} height={H} style={{position: 'absolute', mixBlendMode: 'multiply', opacity: 0.35}}>
+    <svg width={W} height={H} style={{position: 'absolute', mixBlendMode: 'multiply', opacity: cfg.paperGrain * 0.64}}>
       <filter id="blot">
         <feTurbulence type="fractalNoise" baseFrequency="0.0035" numOctaves="3" seed={3} />
         <feColorMatrix type="matrix" values="0 0 0 0 0.6  0 0 0 0 0.5  0 0 0 0 0.45  0 0 0 0.6 -0.15" />
@@ -106,9 +89,9 @@ const Paper: React.FC<{color?: string}> = ({color = C.paper}) => (
 /* ───────── fixed frame chrome (logo top-right, series name top-left) ───────── */
 const Chrome: React.FC<{light?: boolean}> = ({light}) => (
   <>
-    <Img src={staticFile(`brand/wordmark-${light ? 'beige' : 'red'}.png`)} style={{position: 'absolute', right: 64, top: 92, width: 150}} />
+    {cfg.showWordmark && <Img src={staticFile(`brand/wordmark-${light ? 'beige' : 'red'}.png`)} style={{position: 'absolute', right: 64, top: 92, width: 150}} />}
     <div dir="rtl" style={{position: 'absolute', left: 64, top: 104, fontFamily: AR, fontSize: 40, color: light ? C.beige : C.black, opacity: 0.85}}>
-      حكاية عطر
+      {cfg.seriesName}
     </div>
   </>
 );
@@ -118,8 +101,8 @@ const Mesh: React.FC = () => (
   <AbsoluteFill
     style={{
       pointerEvents: 'none',
-      backgroundImage:
-        'repeating-linear-gradient(0deg, rgba(20,8,6,.16) 0px, rgba(20,8,6,.16) 1.2px, transparent 1.2px, transparent 7px), repeating-linear-gradient(90deg, rgba(20,8,6,.14) 0px, rgba(20,8,6,.14) 1.2px, transparent 1.2px, transparent 7px)',
+      opacity: cfg.meshOpacity,
+      backgroundImage: `repeating-linear-gradient(0deg, rgba(20,8,6,.16) 0px, rgba(20,8,6,.16) 1.2px, transparent 1.2px, transparent ${cfg.meshSize}px), repeating-linear-gradient(90deg, rgba(20,8,6,.14) 0px, rgba(20,8,6,.14) 1.2px, transparent 1.2px, transparent ${cfg.meshSize}px)`,
       mixBlendMode: 'multiply',
     }}
   />
@@ -141,6 +124,7 @@ const Card: React.FC<{children: React.ReactNode; style?: React.CSSProperties}> =
 );
 
 /* ───────── captions: Siyaq rows — a translucent brand band sweeps in, words ease in softly ───────── */
+const norm = (w: string) => w.replace(/[«»،,.؟?:!؛"']/g, '');
 type Row = {ws: Word[]; size: number; bold?: boolean; instant?: boolean};
 const rowAt = (r: Row) => r.ws[0].t - 0.16;
 const BandRow: React.FC<{t: number; r: Row; hl?: string[]; color: string; band?: string; accent: string}> = ({t, r, hl = [], color, band, accent}) => {
@@ -151,17 +135,17 @@ const BandRow: React.FC<{t: number; r: Row; hl?: string[]; color: string; band?:
       {band && <div style={{position: 'absolute', inset: 0, background: band, borderRadius: 4, transform: `scaleX(${kb})`, transformOrigin: '100% 50%'}} />}
       <div dir="rtl" style={{position: 'relative', display: 'flex', columnGap: size * 0.24, fontFamily: AR, fontSize: size, lineHeight: 1.22, color, whiteSpace: 'nowrap'}}>
         {r.ws.map((x, i) => {
-          const k = r.instant ? (t >= x.t ? 1 : 0) : p(t, x.t - 0.08, 0.42, Easing.bezier(0.16, 1, 0.3, 1));
+          const k = r.instant ? (t >= x.t ? 1 : 0) : p(t, x.t - 0.08, cfg.wordDuration, Easing.bezier(0.16, 1, 0.3, 1));
           return (
             <span
               key={i}
               style={{
                 opacity: k,
-                filter: k < 1 ? `blur(${(1 - k) * 8}px)` : undefined,
-                transform: `translateY(${(1 - k) * 34}px)`,
+                filter: k < 1 && cfg.wordBlur > 0 ? `blur(${(1 - k) * cfg.wordBlur}px)` : undefined,
+                transform: `translateY(${(1 - k) * cfg.wordRise}px)`,
                 display: 'inline-block',
-                WebkitTextStroke: r.bold ? `${size * 0.024}px currentColor` : undefined,
-                color: hl.includes(x.w) ? accent : undefined,
+                WebkitTextStroke: r.bold && cfg.boldness > 0 ? `${size * cfg.boldness}px currentColor` : undefined,
+                color: hl.map(norm).includes(norm(x.w)) ? accent : undefined,
               }}
             >
               {x.w}
@@ -177,28 +161,28 @@ const Block: React.FC<{t: number; rows: Row[]; out?: number; hl?: string[]; ligh
   const ko = p(t, out - 0.34, 0.34, inOut);
   if (ko >= 1) return null;
   return (
-    <div style={{position: 'absolute', right: 52, left: 40, top: 214, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10, opacity: 1 - ko, transform: `translateY(${ko * -26}px)`, filter: ko > 0 ? `blur(${ko * 7}px)` : undefined}}>
+    <div style={{position: 'absolute', right: cfg.captionRight, left: 40, top: cfg.captionTop, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10, opacity: 1 - ko, transform: `translateY(${ko * -26}px)`, filter: ko > 0 ? `blur(${ko * 7}px)` : undefined}}>
       {rows.map((r, i) => (
-        <BandRow key={i} t={t} r={r} hl={hl} color={light ? C.beige : C.black} band={banded ? (light ? 'rgba(214,200,189,.26)' : 'rgba(104,16,15,.22)') : undefined} accent={light ? C.beige : C.red} />
+        <BandRow key={i} t={t} r={r} hl={hl} color={light ? C.beige : C.black} band={banded ? (light ? hexA(C.beige, 0.26) : hexA(cfg.bandColor, cfg.bandOpacity)) : undefined} accent={light ? C.beige : C.red} />
       ))}
     </div>
   );
 };
-const SMALL = 74;
-const BIG = 112;
-/** some groups ease up from below with blur, the rest just appear on the word (no motion) */
-const SOFT = [0, 2, 4, 6];
-const groupRows = (g: number): Row[] => [
-  ...GROUPS[g].small.map((i) => ({ws: words(i), size: SMALL, instant: !SOFT.includes(g)})),
-  ...GROUPS[g].big.map((i) => ({ws: words(i), size: BIG, bold: true, instant: !SOFT.includes(g)})),
-];
+/** each group (scene) eases up from below with blur, or just appears on the word — set in the control panel */
+const groupRows = (g: number): Row[] => {
+  const instant = cfg.groups[g].motion !== 'ناعم من تحت';
+  return [
+    ...GROUPS[g].small.map((i) => ({ws: words(i), size: cfg.smallSize, instant})),
+    ...GROUPS[g].big.map((i) => ({ws: words(i), size: cfg.bigSize, bold: true, instant})),
+  ];
+};
 /** every caption row start (story clock) — one soft click each */
-const ROW_TIMES = GROUPS.flatMap((_, g) => groupRows(g).map(rowAt));
+const rowTimes = () => GROUPS.flatMap((_, g) => groupRows(g).map(rowAt));
 const Captions: React.FC<{light?: boolean}> = ({light}) => {
   const t = useT();
   const g = GROUPS.findIndex((_, i) => t >= gStart(i) && t < gEnd(i));
   if (g < 0 || t < VO_AT + 1.1) return null;
-  return <Block t={t} rows={groupRows(g)} out={g === 0 ? gEnd(g) : undefined} hl={GROUPS[g].hl} light={light} banded={g === 0} />;
+  return <Block t={t} rows={groupRows(g)} out={cfg.groups[g].softExit && g < GROUPS.length - 1 ? gEnd(g) : undefined} hl={hlOf(g)} light={light} banded={cfg.groups[g].band} />;
 };
 
 /* ───────── paper-motion pieces (stop-motion, 12fps) ───────── */
@@ -263,10 +247,10 @@ const Story: React.FC = () => {
       {inDraw && <DrawScenes t={t} />}
       {inQ && (
         <>
-          <QBubble t={t} at={11.4} x={120} y={760} r={-6} text="إيش سر عطرك؟" />
-          <QBubble t={t} at={11.9} x={500} y={1080} r={5} text="وش اسمه؟" />
-          <QBubble t={t} at={12.65} x={160} y={1440} r={4} text="وإيش نوعه؟" />
-          <QBubble t={t} at={13.2} x={560} y={1640} r={-5} text="من وين؟" />
+          <QBubble t={t} at={11.4} x={120} y={760} r={-6} text={cfg.questions[0]} />
+          <QBubble t={t} at={11.9} x={500} y={1080} r={5} text={cfg.questions[1]} />
+          <QBubble t={t} at={12.65} x={160} y={1440} r={4} text={cfg.questions[2]} />
+          <QBubble t={t} at={13.2} x={560} y={1640} r={-5} text={cfg.questions[3]} />
         </>
       )}
       {inBrand && <BrandScene t={t} />}
@@ -371,9 +355,9 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => (
     {t < 5.5 && (
       // تخيل شخص، وين ما يروح يلفت الأنظار
       <g>
-        <Disc t={t} at={2.0} color={C.red} cx={540} cy={1240} r={360} />
+        <Disc t={t} at={1.9} color={C.red} cx={540} cy={1240} r={360} />
         <g transform="translate(300 900) scale(1.2)">
-          <Man t={t} at={2.05} look={Math.sin(t * 2)} />
+          <Man t={t} at={1.95} look={Math.sin(t * 2)} />
         </g>
         <Eyes t={t} at={3.6} x={150} y={820} s={1.1} />
         <Eyes t={t} at={3.85} x={930} y={900} s={0.9} />
@@ -467,19 +451,25 @@ const EndCard: React.FC = () => {
         <Img src={staticFile('brand/logo-beige.png')} style={{width: 520}} />
       </div>
       <div dir="rtl" style={{position: 'absolute', left: 0, right: 0, top: 1580, textAlign: 'center', fontFamily: AR, fontSize: 68, color: C.beige, visibility: t >= END_AT + 1.2 ? 'visible' : 'hidden'}}>
-        عبق يمتد أثره
+        {cfg.tagline}
       </div>
       <div style={{position: 'absolute', left: 0, right: 0, top: 1700, textAlign: 'center', fontFamily: EN, fontSize: 40, color: C.beige, opacity: 0.85, visibility: t >= END_AT + 1.8 ? 'visible' : 'hidden'}}>
-        www.mouge-sa.com
+        {cfg.website}
       </div>
       <Chrome light />
     </AbsoluteFill>
   );
 };
-const REACT_ROWS: Row[] = [
-  {ws: [{w: 'وهذا', t: 0.35}, {w: 'الأثر', t: 0.6}], size: SMALL},
-  {ws: [{w: 'لما', t: 0.95}, {w: 'تهدي', t: 1.15}, {w: 'عطر', t: 1.4}, {w: 'من', t: 1.6}, {w: 'موج', t: 1.75}], size: BIG, bold: true},
-];
+/** reaction captions: words spread evenly from 0.35s */
+const reactRows = (): Row[] => {
+  const sm = cfg.reactSmall.split(/\s+/).filter(Boolean);
+  const bg = cfg.reactBig.split(/\s+/).filter(Boolean);
+  const t0 = 0.35, step = 0.2;
+  return [
+    {ws: sm.map((w, i) => ({w, t: t0 + i * 0.25})), size: cfg.smallSize},
+    {ws: bg.map((w, i) => ({w, t: t0 + sm.length * 0.25 + 0.1 + i * step})), size: cfg.bigSize, bold: true},
+  ].filter((r) => r.ws.length > 0);
+};
 const ReactionScene: React.FC = () => {
   const t = useT();
   const k = p(q12(t), 0, 0.5, inOut);
@@ -487,7 +477,7 @@ const ReactionScene: React.FC = () => {
     <AbsoluteFill>
       <Paper />
       <Chrome />
-      <Block t={t} rows={REACT_ROWS} hl={['موج']} />
+      <Block t={t} rows={reactRows()} hl={cfg.reactHighlight.split(/[,،\s]+/).filter(Boolean)} />
       <div style={{position: 'absolute', left: CARD.x, top: CARD.y + (1 - k) * 1300, width: CARD.w, height: CARD.h, borderRadius: 34, overflow: 'hidden', background: C.black, transform: `rotate(${(1 - k) * 6}deg)`}}>
         <OffthreadVideo src={staticFile('media/reaction.mp4')} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
         <Mesh />
@@ -518,7 +508,9 @@ const Wipe: React.FC<{at: number; color: string}> = ({at, color}) => {
   return <AbsoluteFill style={{background: color, transform: `translateX(${k * -1100}px)`, boxShadow: '0 0 40px rgba(0,0,0,.3)'}} />;
 };
 
-export const Film: React.FC = () => (
+export const Film: React.FC<Panel> = (props) => {
+  applyCfg(props);
+  return (
   <AbsoluteFill style={{background: C.paper}}>
     <Sequence durationInFrames={sec(REACT_AT)}>
       <StoryFrom offset={SHIFT} />
@@ -537,18 +529,19 @@ export const Film: React.FC = () => (
     <Wipe at={FINAL_AT} color={C.red} />
 
     {/* voice-over: file second 0 sits at story clock VO_AT */}
-    <Audio src={staticFile('media/vo.wav')} startFrom={sec(SHIFT - VO_AT)} />
+    <Audio src={staticFile('media/vo.wav')} startFrom={sec(SHIFT - VO_AT)} volume={cfg.voVolume} />
     <Sequence from={sec(REACT_AT)} durationInFrames={sec(REACT_LEN)}>
-      <Audio src={staticFile('media/reaction.mp4')} volume={0.9} />
+      <Audio src={staticFile('media/reaction.mp4')} volume={cfg.reactionVolume} />
     </Sequence>
     {/* a very soft click on every caption row */}
-    {[...ROW_TIMES.map((x) => x - SHIFT).filter((x) => x >= 0 && x < REACT_AT), ...REACT_ROWS.map((r) => REACT_AT + rowAt(r))].map((x, i) => (
+    {cfg.clickOn && [...rowTimes().map((x) => x - SHIFT).filter((x) => x >= 0 && x < REACT_AT), ...reactRows().map((r) => REACT_AT + rowAt(r))].map((x, i) => (
       <Sequence key={i} from={sec(x)} durationInFrames={sec(0.3)}>
-        <Audio src={staticFile('sfx/click.wav')} volume={0.09} />
+        <Audio src={staticFile('sfx/click.wav')} volume={cfg.clickVolume} />
       </Sequence>
     ))}
   </AbsoluteFill>
-);
+  );
+};
 
 /** Story uses absolute time; re-base it inside its Sequence */
 const OffsetCtx = React.createContext(0);
