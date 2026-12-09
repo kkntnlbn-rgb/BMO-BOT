@@ -28,7 +28,8 @@ const SHIFT = 0;
 const BRAND_AT = 31.0; // «وفي موج» — torn sheet + seal
 const BRAND_END = 32.3;
 const REACT_AT = 32.3; // muted reaction inside the card
-const REACT_END = 41.2;
+const REACT_END = 36.8; // ~4.5s: only the part where he holds the bottle and points
+const REACT_FROM = 4.6; // seconds into the reaction clip
 const END_AT = 44.6;
 const FINAL_AT = 48.4;
 
@@ -234,6 +235,8 @@ const Seal: React.FC<{t: number; at: number; size: number; color?: 'red' | 'beig
 // [start, length, source, sourceFrom]
 const SHOTS: [number, number, 'A' | 'B', number][] = [
   [6.6, 1.95, 'A', 15.0], // مو لأن العطر قوي — the spray
+  [36.8, 2.2, 'B', 16.6], // يعطيك فوحان وثبات عالي — the pair on marble with roses
+  [39.0, 2.2, 'A', 7.0], // وبدون ما يتعبك — both bottles on the stand
   [41.2, 1.8, 'A', 1.6], // اطلب عطرك — the box opens
   [43.0, 1.7, 'B', 6.0], // الحين من موج — the bag
 ];
@@ -281,7 +284,7 @@ const Story: React.FC = () => {
         <Card style={{top: CARD.y + (1 - kr) * 1300, transform: `rotate(${(1 - kr) * 6}deg)`}}>
           <Sequence from={sec(REACT_AT)} layout="none">
             <AbsoluteFill>
-              <OffthreadVideo src={staticFile('media/reaction.mp4')} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+              <OffthreadVideo src={staticFile('media/reaction.mp4')} startFrom={sec(REACT_FROM)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />
             </AbsoluteFill>
           </Sequence>
         </Card>
