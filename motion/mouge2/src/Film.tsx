@@ -234,12 +234,24 @@ const Seal: React.FC<{t: number; at: number; size: number; color?: 'red' | 'beig
 // [start, length, source, sourceFrom]
 const SHOTS: [number, number, 'A' | 'B', number][] = [
   [6.6, 1.95, 'A', 15.0], // مو لأن العطر قوي — the spray
-  [25.0, 2.2, 'A', 12.0], // واختار دايم — hand holds the bottle
-  [27.2, 1.8, 'B', 13.0], // عطر يحترم حواسك
-  [29.0, 2.0, 'A', 18.0], // ولا تتساهل بجودته أبد — the pair on the stand
   [41.2, 1.8, 'A', 1.6], // اطلب عطرك — the box opens
   [43.0, 1.7, 'B', 6.0], // الحين من موج — the bag
 ];
+/** brand photos inside the card, each with a slow push-in: [start, length, file, zoom origin] */
+const PHOTOS: [number, number, string, string][] = [
+  [25.0, 2.2, 'veldor-flat.jpg', '50% 45%'], // واختار دايم
+  [27.2, 1.8, 'veldor-notes.jpg', '48% 60%'], // عطر يحترم حواسك — vanilla, amber, blossom
+  [29.0, 2.0, 'noctava.jpg', '60% 62%'], // ولا تتساهل بجودته أبد
+];
+const Photo: React.FC<{t: number; at: number; len: number; src: string; origin: string}> = ({t, at, len, src, origin}) => {
+  if (t < at || t >= at + len) return null;
+  const k = (t - at) / len;
+  return (
+    <AbsoluteFill>
+      <Img src={staticFile(`photos/${src}`)} style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${1.04 + k * 0.08})`, transformOrigin: origin}} />
+    </AbsoluteFill>
+  );
+};
 const inDraw = (t: number) => (t >= 0 && t < 6.6) || (t >= 8.55 && t < 17.25);
 const inNotes = (t: number) => t >= 17.25 && t < 25.0;
 const inBrand = (t: number) => t >= BRAND_AT && t < BRAND_END;
@@ -259,6 +271,9 @@ const Story: React.FC = () => {
         <Card>
           {SHOTS.map(([a, l, s2, f], i) => (
             <Clip key={i} src={s2} at={a} len={l} from={f} />
+          ))}
+          {PHOTOS.map(([a, l, src, o], i) => (
+            <Photo key={'p' + i} t={t} at={a} len={l} src={src} origin={o} />
           ))}
         </Card>
       )}
