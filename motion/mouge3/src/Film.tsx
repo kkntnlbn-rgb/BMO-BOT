@@ -14,9 +14,13 @@ loadFont({family: EN, url: staticFile('fonts/Amiri-Bold.ttf'), weight: '700'});
 export const W = 1080;
 export const H = 1920;
 export const FPS = 30;
-export const DURATION = 52;
+/** story clock runs on the 1.26× edit; the voice is now 1.18×, so every scene stretches by F */
+export const F = 1.26 / 1.18;
+export const DURATION = Math.round((48.5 * F + 3.5) * 10) / 10;
 const sec = (s: number) => Math.round(s * FPS);
 const useT = () => useCurrentFrame() / useVideoConfig().fps;
+/** story clock (scene timings below are written on it) */
+const useST = () => useT() / F;
 const ease = Easing.bezier(0.25, 1, 0.5, 1);
 const inOut = Easing.bezier(0.65, 0, 0.35, 1);
 const p = (t: number, a: number, d: number, e = ease) => interpolate(t, [a, a + d], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: e});
@@ -28,12 +32,13 @@ const SHIFT = 0;
 const BRAND_AT = 40.95; // «وفي موج» — torn sheet + seal
 const BRAND_END = 41.9;
 const END_AT = 48.5;
-const FINAL_AT = 50.6;
+const END_REAL = END_AT * F;
+const FINAL_AT = END_REAL + 2.1;
 
 /* ───────── voice-over windows (pauses measured in vo.wav) → captions ───────── */
 const WIN = (i: number): [number, number, string] => {
   const l = cfg.lines[i];
-  return [l.start, l.end, l.text.trim()];
+  return [l.start / F, l.end / F, l.text.trim()]; // panel times are real seconds
 };
 type Word = {w: string; t: number};
 /** words timed across the window by length; «|» in the text breaks the row */
@@ -116,7 +121,7 @@ const Mesh: React.FC = () => (
   />
 );
 const Clip: React.FC<{src: 'A' | 'B' | 'C'; at: number; len: number; from: number; bw?: boolean}> = ({src, at, len, from, bw}) => (
-  <Sequence from={sec(at)} durationInFrames={sec(len) + 1} layout="none">
+  <Sequence from={sec(at * F)} durationInFrames={sec(len * F) + 1} layout="none">
     <AbsoluteFill style={{filter: bw ? 'grayscale(1) contrast(1.15) brightness(.95)' : 'saturate(.95) contrast(1.04)'}}>
       <OffthreadVideo src={staticFile(`media/raw${src}.mp4`)} startFrom={sec(from)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />
     </AbsoluteFill>
@@ -199,7 +204,7 @@ const groupRows = (g: number): Row[] => {
 /** every caption row start (story clock) — one soft click each */
 const rowTimes = () => GROUPS.flatMap((_, g) => groupRows(g).map(rowAt));
 const Captions: React.FC<{light?: boolean}> = ({light}) => {
-  const t = useT();
+  const t = useST();
   const g = GROUPS.findIndex((_, i) => t >= gStart(i) && t < gEnd(i));
   if (g < 0) return null;
   return <Block t={t} rows={groupRows(g)} out={cfg.groups[g].softExit && g < GROUPS.length - 1 ? gEnd(g) : undefined} hl={hlOf(g)} light={light} banded={cfg.groups[g].band} />;
@@ -277,7 +282,7 @@ const Opening: React.FC<{t: number}> = ({t}) => {
 };
 
 const Story: React.FC = () => {
-  const t = useT();
+  const t = useST();
   const draw = inDraw(t);
   const brand = inBrand(t);
   const open = t < OPEN_END;
@@ -627,23 +632,24 @@ export const Film: React.FC<Panel> = (props) => {
   applyCfg(props);
   return (
     <AbsoluteFill style={{background: C.paper}}>
-      <Sequence durationInFrames={sec(END_AT)}>
+      <Sequence durationInFrames={sec(END_REAL)}>
         <StoryFrom offset={SHIFT} />
       </Sequence>
-      <Sequence from={sec(END_AT)} durationInFrames={sec(FINAL_AT - END_AT)}>
+      <Sequence from={sec(END_REAL)} durationInFrames={sec(FINAL_AT - END_REAL)}>
         <EndCard />
       </Sequence>
       <Sequence from={sec(FINAL_AT)}>
         <Final />
       </Sequence>
-      <Wipe at={END_AT} color={C.brown} />
+      <Wipe at={END_REAL} color={C.brown} />
       <Wipe at={FINAL_AT} color={C.red} />
 
       <Audio src={staticFile('media/vo.wav')} volume={cfg.voVolume} />
       {/* a very soft click on every caption row */}
       {cfg.clickOn &&
         rowTimes()
-          .filter((x) => x >= 0 && x < END_AT)
+          .map((x) => x * F)
+          .filter((x) => x >= 0 && x < END_REAL)
           .map((x, i) => (
             <Sequence key={i} from={sec(x)} durationInFrames={sec(0.3)}>
               <Audio src={staticFile('sfx/click.wav')} volume={cfg.clickVolume} />
