@@ -101,7 +101,7 @@ const Paper: React.FC<{color?: string}> = ({color = C.paper}) => (
 /* ───────── fixed frame chrome (logo top-right, series name top-left) ───────── */
 const Chrome: React.FC<{light?: boolean}> = ({light}) => (
   <>
-    {cfg.showWordmark && <Img src={staticFile(`brand/wordmark-${light ? 'beige' : 'red'}.png`)} style={{position: 'absolute', right: 64, top: 92, width: 150}} />}
+    {cfg.showWordmark && <Img src={staticFile(`brand/mark-${light ? 'beige' : 'red'}.png`)} style={{position: 'absolute', right: 70, top: 70, width: 92}} />}
     <div dir="rtl" style={{position: 'absolute', left: 64, top: 104, fontFamily: AR, fontSize: 40, color: light ? C.beige : C.black, opacity: 0.85}}>
       {cfg.seriesName}
     </div>
