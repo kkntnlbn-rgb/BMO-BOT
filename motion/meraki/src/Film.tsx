@@ -834,7 +834,7 @@ const EndCard: React.FC<{t: number}> = ({t}) => {
       <div dir="rtl" style={{position: 'absolute', left: 0, right: 0, top: 1190, textAlign: 'center', fontFamily: AR, fontSize: 62, color: C.beige, visibility: t >= A + 0.8 ? 'visible' : 'hidden'}}>
         {cfg.tagline}
       </div>
-      {chip(A + 0.95, <svg width={60} height={60} viewBox="0 0 64 64"><rect x={4} y={4} width={56} height={56} rx={16} fill={C.red} /><circle cx={32} cy={32} r={12} fill="none" stroke={C.beige} strokeWidth={6} /><circle cx={46} cy={18} r={4} fill={C.beige} /></svg>, cfg.user, 1310)}
+      {chip(A + 0.95, <svg width={60} height={60} viewBox="0 0 64 64"><rect x={2} y={2} width={60} height={60} rx={16} fill="#111" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29" fill="none" stroke="#25F4EE" strokeWidth={6} strokeLinecap="round" transform="translate(-2 -1)" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29 M36 14 Q38 24 48 25" fill="none" stroke="#FE2C55" strokeWidth={6} strokeLinecap="round" transform="translate(1 1)" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29 M36 14 Q38 24 48 25" fill="none" stroke="#fff" strokeWidth={6} strokeLinecap="round" /></svg>, cfg.user, 1310)}
       {chip(A + 1.15, <svg width={60} height={60} viewBox="0 0 64 64"><circle cx={32} cy={32} r={30} fill="#25A35A" /><path d="M22 18 Q18 20 19 27 Q22 38 32 45 Q40 50 45 46 L47 42 L40 37 L36 40 Q30 37 26 30 L29 26 L25 18 Z" fill="#fff" /></svg>, cfg.phone, 1440)}
       <Chrome light />
     </AbsoluteFill>
