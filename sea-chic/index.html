@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sea Chic | صيفك على ذوقك</title>
-<meta name="claude:search" content="Arabic right-to-left summer beachwear storefront called Sea Chic. Visitors browse category carousels, view swimwear, hats, shorts and beach accessories, add products to a cart, search and read FAQs. Coral, cream and sky-blue beach look with a big hero photo, like an online fashion shop landing page.">
+<title>Sea Chic | جاهز للتحدي</title>
+<meta name="claude:search" content="Arabic right-to-left sportswear storefront called Sea Chic. Visitors browse category carousels, view sports bras, running shorts, jackets, running shoes and gym accessories, add products to a cart, search and read FAQs. Black, light grey and volt-green athletic look with a big hero photo of a sprinting runner at sunset, like an online sports shop landing page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@400;500;700&family=Playfair+Display:ital,wght@1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,7 +15,7 @@
 
   <!-- ===== Hero ===== -->
   <header class="hero" id="home">
-    <img class="hero__img" src="assets/hero.jpg" alt="Sea Chic — صيفك على ذوقك! اكتشفي تشكيلتنا الجديدة لصيف مليان أناقة">
+    <img class="hero__img" src="assets/hero.jpg" alt="عدّاءة بملابس رياضية سوداء على مضمار الجري وقت الغروب">
     <nav class="topbar">
       <button class="icon-btn" id="menuBtn" aria-label="القائمة">
         <svg viewBox="0 0 44 32"><path d="M2 3h40M2 16h40M2 29h40"/></svg>
@@ -30,7 +30,16 @@
         </a>
       </div>
     </nav>
-    <a class="hotspot" href="#products" style="left:40.8%;top:44.1%;width:18.7%;height:3.2%" aria-label="تسوق الآن"></a>
+    <div class="hero__copy">
+      <div class="logo" lang="en">Sea<br>Chic</div>
+      <h1>جاهز للتحدي؟</h1>
+      <p class="pill">اكتشف تشكيلتنا الرياضية الجديدة<br>لأداء أقوى وراحة أكثر</p>
+      <a class="btn-volt" href="#products">
+        <svg viewBox="0 0 24 24"><path d="M5 3l14 9-6 1.5L16 20l-2.5 1-3-6.5L5 18z"/></svg>
+        تسوق الآن
+      </a>
+    </div>
+    <svg class="hero__wave" viewBox="0 0 1025 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40C120 -10 300 0 430 60S680 170 850 120 1000 40 1025 30V160H0Z"/></svg>
   </header>
 
   <!-- ===== Side menu ===== -->
@@ -44,10 +53,14 @@
   </aside>
   <div class="overlay" id="overlay"></div>
 
-  <!-- ===== Summer banner ===== -->
-  <section class="banner banner--summer">
-    <img src="assets/banner-summer.jpg" alt="YOUR SUMMER ESCAPE — ستايل صيفي.. بروح البحر">
-    <a class="hotspot" href="#products" style="left:33%;top:70%;width:34%;height:15%" aria-label="اكتشفي مجموعتنا الجديدة"></a>
+  <!-- ===== Banner ===== -->
+  <section class="banner">
+    <img src="assets/banner-main.jpg" alt="">
+    <div class="banner__copy">
+      <p class="en" lang="en">MOVE BEYOND LIMITS</p>
+      <h2>ستايل رياضي.. بروح التحدي</h2>
+      <a class="btn-volt btn-sm" href="#products">اكتشف مجموعتنا الجديدة</a>
+    </div>
   </section>
 
   <!-- ===== Browse by section (big cards) ===== -->
@@ -55,35 +68,49 @@
     <h2 class="title">تصفح حسب القسم</h2>
     <div class="divider" aria-hidden="true"><span></span><i class="sm"></i><i></i><i class="sm"></i><span></span></div>
     <div class="carousel carousel--cards" data-carousel>
-      <div class="carousel__track">
-        <a class="slide slide--half" href="#products" data-filter="women"><img src="assets/cat-women.jpg" alt="القسم النسائي"></a>
-        <a class="slide slide--half" href="#products" data-filter="men"><img src="assets/cat-men.jpg" alt="القسم الرجالي"></a>
-        <a class="slide slide--half" href="#products" data-filter="women"><img src="assets/cat-women.jpg" alt="القسم النسائي"></a>
-        <a class="slide slide--half" href="#products" data-filter="men"><img src="assets/cat-men.jpg" alt="القسم الرجالي"></a>
-        <a class="slide slide--half" href="#products" data-filter="women"><img src="assets/cat-women.jpg" alt="القسم النسائي"></a>
-        <a class="slide slide--half" href="#products" data-filter="men"><img src="assets/cat-men.jpg" alt="القسم الرجالي"></a>
-        <a class="slide slide--half" href="#products" data-filter="women"><img src="assets/cat-women.jpg" alt="القسم النسائي"></a>
-      </div>
+      <div class="carousel__track" id="cardsTrack"></div>
       <div class="dots" data-dots></div>
     </div>
   </section>
 
-  <!-- ===== Delivery banner ===== -->
-  <section class="banner banner--delivery">
-    <img src="assets/banner-delivery.jpg" alt="لا تشيل هم كل اللي تحتاجه لصيفك.. يوصل لبابك">
-    <a class="hotspot" href="#products" style="left:15%;top:62%;width:22%;height:20%" aria-label="تسوق الآن"></a>
+  <!-- ===== Delivery promo ===== -->
+  <section class="promo">
+    <div class="promo__text">
+      <h2>لا تشيل هم كل اللي تحتاجه لتمرينك</h2>
+      <h2>.. يوصلك لين بابك.</h2>
+    </div>
+    <svg class="promo__art" viewBox="0 0 420 300" aria-hidden="true">
+      <ellipse cx="220" cy="282" rx="190" ry="12" fill="#000" opacity=".25"/>
+      <!-- map -->
+      <path d="M30 250l70-30 70 25 70-28 70 25-60 34-70-20-70 26z" fill="#f3f3ef" stroke="#cfd0c8" stroke-width="2"/>
+      <path d="M100 220l0 56M170 245l0 32M240 217l0 40" stroke="#cfd0c8" stroke-width="2"/>
+      <path d="M60 262c40-20 90-6 130-22s80-6 110-14" fill="none" stroke="#c6f432" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round"/>
+      <!-- pin -->
+      <path d="M78 228c-22-28-30-42-30-56a30 30 0 0 1 60 0c0 14-8 28-30 56z" fill="#c6f432" stroke="#141414" stroke-width="3"/>
+      <circle cx="78" cy="172" r="11" fill="#141414"/>
+      <!-- box -->
+      <path d="M250 150l80-26 70 26v86l-70 28-80-28z" fill="#c9a26b"/>
+      <path d="M250 150l80 26v88l-80-28z" fill="#b48a55"/>
+      <path d="M330 176l70-26v86l-70 28z" fill="#d8b47e"/>
+      <path d="M250 150l-26 30 80 28 26-32zM400 150l20 30-70 28-20-32z" fill="#e2c08a"/>
+      <!-- shoe -->
+      <path d="M262 120c20-6 34-26 44-28 8 4 14 10 26 12 16 2 30 6 38 16 4 6 0 14-8 14H270c-10 0-14-8-8-14z" fill="#fff" stroke="#141414" stroke-width="3"/>
+      <path d="M266 132h108" stroke="#c6f432" stroke-width="6"/>
+      <path d="M300 102l10 8M310 98l10 8" stroke="#141414" stroke-width="3" stroke-linecap="round"/>
+      <!-- speed lines -->
+      <path d="M210 70l30 14M230 40l14 26M270 30l2 28" stroke="#c6f432" stroke-width="7" stroke-linecap="round"/>
+    </svg>
+    <div class="promo__band">
+      <a class="btn-volt" href="#products">
+        <svg viewBox="0 0 24 24"><path d="M5 3l14 9-6 1.5L16 20l-2.5 1-3-6.5L5 18z"/></svg>
+        تسوق الآن
+      </a>
+    </div>
   </section>
 
   <!-- ===== Marquee ===== -->
-  <div class="marquee" aria-label="توصيل مجاني لطلبات فوق 150 مع كود خصم SA23">
-    <div class="marquee__track">
-      <span>توصيل مجاني لطلبات فوق ١٥٠ ... مع كود خصم SA23</span>
-      <span>توصيل مجاني لطلبات فوق ١٥٠ ... مع كود خصم SA23</span>
-      <span>توصيل مجاني لطلبات فوق ١٥٠ ... مع كود خصم SA23</span>
-      <span>توصيل مجاني لطلبات فوق ١٥٠ ... مع كود خصم SA23</span>
-      <span>توصيل مجاني لطلبات فوق ١٥٠ ... مع كود خصم SA23</span>
-      <span>توصيل مجاني لطلبات فوق ١٥٠ ... مع كود خصم SA23</span>
-    </div>
+  <div class="marquee" aria-label="توصيل مجاني لطلبات فوق 150 مع كود خصم FIT23">
+    <div class="marquee__track" id="marquee"></div>
   </div>
 
   <!-- ===== Browse by section (tiles) ===== -->
@@ -91,16 +118,7 @@
     <h2 class="title">تصفح حسب القسم</h2>
     <div class="divider" aria-hidden="true"><span></span><i class="sm"></i><i></i><i class="sm"></i><span></span></div>
     <div class="carousel carousel--tiles" data-carousel>
-      <div class="carousel__track">
-        <a class="slide tile" href="#products" data-filter="glasses"><img src="assets/tile-glasses.jpg" alt="نظارات"></a>
-        <a class="slide tile" href="#products" data-filter="swimwear"><img src="assets/tile-swimwear.jpg" alt="مايوهات"></a>
-        <a class="slide tile" href="#products" data-filter="shorts"><img src="assets/tile-shorts.jpg" alt="شورتات"></a>
-        <a class="slide tile" href="#products" data-filter="hats"><img src="assets/tile-hats.jpg" alt="قبعات"></a>
-        <a class="slide tile" href="#products" data-filter="glasses"><img src="assets/tile-glasses.jpg" alt="نظارات"></a>
-        <a class="slide tile" href="#products" data-filter="swimwear"><img src="assets/tile-swimwear.jpg" alt="مايوهات"></a>
-        <a class="slide tile" href="#products" data-filter="shorts"><img src="assets/tile-shorts.jpg" alt="شورتات"></a>
-        <a class="slide tile" href="#products" data-filter="hats"><img src="assets/tile-hats.jpg" alt="قبعات"></a>
-      </div>
+      <div class="carousel__track" id="tilesTrack"></div>
       <div class="dots" data-dots></div>
     </div>
   </section>
@@ -110,14 +128,31 @@
     <div class="grid" id="grid"></div>
   </section>
 
-  <!-- ===== Payment banner ===== -->
-  <section class="banner banner--payment">
-    <img src="assets/banner-payment.jpg" alt="خيارات دفع متعددة تناسبك، لتجربة تسوق سلسة ومريحة">
+  <!-- ===== Payment promo ===== -->
+  <section class="promo promo--pay">
+    <div class="promo__text">
+      <h2>خيارات دفع متعددة تناسبك،</h2>
+      <h2>لتجربة تسوق سلسة ومريحة</h2>
+    </div>
+    <svg class="promo__art card-art" direction="ltr" style="direction:ltr" viewBox="-20 -40 280 240" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c6f432" stop-opacity=".45"/><stop offset=".6" stop-color="#c6f432" stop-opacity="0"/></linearGradient></defs>
+      <g transform="rotate(-12 120 80)">
+        <rect x="14" y="14" width="212" height="132" rx="16" fill="#1d1d1d"/>
+        <rect x="14" y="14" width="212" height="132" rx="16" fill="url(#g)"/>
+        <rect x="34" y="52" width="34" height="26" rx="5" fill="#d9b54a"/>
+        <text x="34" y="110" fill="#fff" font-family="Tajawal" font-size="15" letter-spacing="3">1111 1111 1111 1111</text>
+        <text x="206" y="42" fill="#c6f432" font-family="Playfair Display" font-style="italic" font-weight="900" font-size="18" text-anchor="end">Sea Chic</text>
+        <text x="206" y="134" fill="#fff" font-family="Cairo" font-weight="800" font-size="16" text-anchor="end" font-style="italic">VISA</text>
+      </g>
+    </svg>
+    <div class="promo__band promo__band--pay">
+      <img src="assets/payments-strip.png" alt="مدى، فيزا، ماستركارد، باي بال، تحويل بنكي، STC Pay، Apple Pay، Google Pay، تابي، تمارا">
+    </div>
   </section>
 
   <!-- ===== Features ===== -->
   <section class="section" id="features">
-    <h2 class="title title--lg">مميزات المتجر .. ليش تختارنا؟</h2>
+    <h2 class="title">مميزات المتجر .. ليش تختارنا؟</h2>
     <div class="features">
       <div class="feature">
         <div class="feature__icon"><svg viewBox="0 0 48 48"><path d="M8 16l22-7 3 7"/><rect x="6" y="16" width="34" height="24" rx="4"/><path d="M40 23h-8a5 5 0 0 0 0 10h8z"/></svg></div>
@@ -125,33 +160,38 @@
       </div>
       <div class="feature">
         <div class="feature__icon"><svg viewBox="0 0 48 48"><circle cx="24" cy="19" r="11"/><path d="M22 15l3-2v12"/><path d="M16 28l-5 12 6-2 3 5 4-9M32 28l5 12-6-2-3 5-4-9"/></svg></div>
-        <h3>منتجات أصلية</h3><p>لماركات عالمية</p>
+        <h3>منتجات أصلية</h3><p>بجودة عالية</p>
       </div>
       <div class="feature">
-        <div class="feature__icon"><svg viewBox="0 0 48 48"><path d="M4 16h22v18H4zM26 22h9l6 7v5H26"/><circle cx="12" cy="36" r="4"/><circle cx="34" cy="36" r="4"/><path d="M0 22h10M2 28h8"/></svg></div>
-        <h3>توصيل سريع</h3><p>وامن للمنتجات</p>
+        <div class="feature__icon"><svg viewBox="0 0 48 48"><path d="M4 16h22v18H4zM26 22h9l6 7v5H26"/><circle cx="12" cy="36" r="4"/><circle cx="34" cy="36" r="4"/></svg></div>
+        <h3>توصيل سريع</h3><p>وآمن للمنتجات</p>
       </div>
     </div>
   </section>
 
   <!-- ===== FAQ ===== -->
   <section class="section" id="faq">
-    <h2 class="title title--lg">الأسئلة الشائعة؟</h2>
+    <h2 class="title">الأسئلة الشائعة؟</h2>
     <div class="faq">
       <details>
         <summary><span>هل الشحن آمن؟</span><i class="plus"></i></summary>
-        <p>نعم، جميع الطلبات تُغلّف بعناية وتُشحن مع شركات شحن موثوقة، ويمكنك تتبع شحنتك خطوة بخطوة.</p>
+        <p>نعم، جميع الطلبات تُغلّف بعناية وتُشحن مع شركات شحن موثوقة، وتقدر تتبع شحنتك خطوة بخطوة.</p>
       </details>
       <details>
         <summary><span>كم مدة التوصيل؟</span><i class="plus"></i></summary>
         <p>من ٢ إلى ٥ أيام عمل داخل المملكة حسب مدينتك.</p>
       </details>
       <details>
+        <summary><span>هل أقدر أبدّل المقاس؟</span><i class="plus"></i></summary>
+        <p>أكيد، تقدر تستبدل أو ترجع المنتج خلال ١٤ يوم من الاستلام بشرط يكون بحالته الأصلية.</p>
+      </details>
+      <details>
         <summary><span>هل يوجد دفع بالأقساط؟</span><i class="plus"></i></summary>
-        <p>نعم، تقدرين تقسّطين مشترياتك عبر تابي وتمارا بدون فوائد.</p>
+        <p>نعم، تقدر تقسّط مشترياتك عبر تابي وتمارا بدون فوائد.</p>
       </details>
     </div>
-    <img class="pay-strip" src="assets/payments-strip.png" alt="طرق الدفع: مدى، فيزا، ماستركارد، باي بال، تحويل بنكي، STC Pay، Apple Pay، Google Pay، تابي، تمارا">
+    <img class="pay-strip" src="assets/payments-strip.png" alt="طرق الدفع المتاحة">
+    <p class="sample">المنتجات والأسعار في هذه الصفحة للعرض فقط.</p>
   </section>
 
   <!-- ===== Bottom nav ===== -->
@@ -162,7 +202,7 @@
     </a>
     <a href="#cart" class="cart-link">
       <svg viewBox="0 0 64 64"><rect x="10" y="14" width="40" height="40" rx="6"/><path d="M22 22c0 8 4 12 10 12s10-4 10-12"/></svg>
-      <b class="badge" data-cart-count>0</b>
+      <b class="badge" data-cart-count></b>
       <span>السلة</span>
     </a>
     <a href="#login">
@@ -182,7 +222,7 @@
   <ul class="cart__items" id="cartItems"></ul>
   <div class="cart__foot">
     <div class="cart__total">الإجمالي: <strong id="cartTotal">0</strong> <svg class="sar" viewBox="0 0 24 24"><path d="M9 2v16l-6 1.5M15 1v17l6-1.5M3 10l18-4M3 15l18-4M14 22l7-1.5"/></svg></div>
-    <button class="btn-red" id="checkout">إتمام الطلب</button>
+    <button class="btn-dark" id="checkout">إتمام الطلب</button>
   </div>
 </aside>
 
@@ -201,7 +241,7 @@
 
 <!-- Search -->
 <div class="search" id="search" aria-hidden="true">
-  <input type="search" id="searchInput" placeholder="ابحثي عن منتج...">
+  <input type="search" id="searchInput" placeholder="ابحث عن منتج...">
 </div>
 
 <div class="toast" id="toast"></div>
