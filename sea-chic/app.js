@@ -48,7 +48,8 @@ function applyFilter(tag, query = '') {
 }
 
 /* ---------- Cart ---------- */
-let cart = JSON.parse(localStorage.getItem('seachic-cart') || '{}');
+let cart = {};
+try { cart = JSON.parse(localStorage.getItem('seachic-cart') || '{}'); } catch (e) {}
 function renderCart(bump) {
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
   const total = Object.entries(cart).reduce((s, [id, q]) => s + byId(id).price * q, 0);
@@ -63,7 +64,7 @@ function renderCart(bump) {
     return `<li><img src="${p.img}" alt=""><div class="info">${p.name}<small>${p.price} ر.س</small></div>
       <div class="qty"><button data-dec="${id}">−</button>${q}<button data-inc="${id}">+</button></div></li>`;
   }).join('') : '<p class="cart__empty">السلة فاضية.. ابدئي التسوق 🌴</p>';
-  localStorage.setItem('seachic-cart', JSON.stringify(cart));
+  try { localStorage.setItem('seachic-cart', JSON.stringify(cart)); } catch (e) {}
 }
 function addToCart(id) {
   cart[id] = (cart[id] || 0) + 1;
