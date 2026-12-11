@@ -152,7 +152,7 @@ const fitSize = (r: Row) => {
   return w > avail ? Math.floor(r.size * (avail / w)) : r.size;
 };
 const BandRow: React.FC<{t: number; r: Row; hl?: string[]; color: string; band?: string; accent: string}> = ({t, r, hl = [], color, band, accent}) => {
-  const kb = p(t, rowAt(r), 0.38, Easing.bezier(0.22, 1, 0.36, 1));
+  const kb = t >= rowAt(r) ? 1 : 0; // the band just appears with its row (no sweep)
   const size = fitSize(r);
   return (
     <div style={{position: 'relative', maxWidth: '100%', padding: `${size * 0.02}px ${size * 0.16}px ${size * 0.1}px`}}>
@@ -239,6 +239,8 @@ const Seal: React.FC<{t: number; at: number; size: number; color?: 'red' | 'beig
 const SHOTS: [number, number, string, number][] = [
   [1.45, 0.8, 'react1', 0.4], // وين تروحون؟ — the thinking reaction (muted)
   [6.5, 1.82, 'react2', 0.2], // أكيد بتقولون: «خلنا نروح مكان ثاني!» — the wide-eyed reaction (muted)
+  [17.5, 1.1, 'setup', 0.3], // نزيّن ونجهّز مساحتكم — a real Meraki setup: the food table
+  [18.6, 1.35, 'setup', 3.9], // بأجواء احتفالية — the full table with the arch
 ];
 const inCard = (t: number) => SHOTS.some(([a, l]) => t >= a && t < a + l);
 const inBrand = (t: number) => t >= BRAND_AT && t < BRAND_END;
@@ -517,7 +519,7 @@ const Sparkles: React.FC<{t: number; at: number; n?: number}> = ({t, at, n = 10}
 };
 
 const seasonAt = () => [0, 1, 2, 3].map((k) => wordAt(13, k) - 0.05);
-const WARM_DONE = () => cfg.lines[14].start - 0.1;
+const WARM_DONE = () => WIN(14)[0] - 0.1;
 
 const DrawScenes: React.FC<{t: number}> = ({t}) => {
   const s = seasonAt();
@@ -577,8 +579,8 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
           // ولا يهمكم يا أصحاب المحلات! — the same shop, now warm; the lights come on
           <g>
             <ShopInk t={t} at={WARM_AT} warm />
-            <Bulbs t={t} at={cfg.lines[9].start + 0.1} />
-            <Sparkles t={t} at={cfg.lines[9].start + 0.5} />
+            <Bulbs t={t} at={WIN(9)[0] + 0.1} />
+            <Sparkles t={t} at={WIN(9)[0] + 0.5} />
           </g>
         )}
         {t >= BRAND_END && t < s[0] && (
@@ -599,7 +601,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
                 </g>
                 {tq >= A + 0.3 && <circle cx={540} cy={1250} r={110} fill={C.beige} stroke={INK} strokeWidth={8} />}
                 {tq >= A + 0.35 && <image href={staticFile('brand/mark-red.png')} x={540 - 62} y={1250 - 86} width={124} height={172} />}
-                <Label t={t} at={cfg.lines[12].start + 0.6} x={540} y={1790} text="الزينة الموسمية" />
+                <Label t={t} at={WIN(12)[0] + 0.6} x={540} y={1790} text="الزينة الموسمية" />
               </g>
             );
           })()
