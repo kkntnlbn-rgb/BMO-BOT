@@ -245,7 +245,7 @@ const SHOTS: [number, number, string, number][] = [
 /** season moments that cut to real footage: «شتوية» → the blanket photo, «يوم وطني» → the national-day clip until the word ends */
 const seasonShots = (): [number, number, string, number][] => {
   const s = seasonAt();
-  return [[s[3], WIN(14)[0] + 0.45 - s[3], 'national', 6.0]]; // ≈1.5 s: the word, then a beat into «تلقونا»
+  return [[s[3], WARM_DONE() - s[3], 'national', 6.0]]; // exactly until «يوم وطني…» ends
 };
 const winterPhoto = (): [number, number] => {
   const s = seasonAt();
@@ -291,57 +291,72 @@ const Story: React.FC = () => {
   );
 };
 
-/* ───────── «ميراكي» reveal: torn green sheet, drawn waves, the seal stamps on the word ───────── */
+/* ───────── «ميراكي» reveal: a paper invitation opens ───────── */
 const TORN = (() => {
   let d = `M0 ${H + 40} L0 70`;
   for (let x = 0; x <= W; x += 36) d += ` L${x} ${70 + (random('torn' + x) - 0.5) * 46}`;
   return d + ` L${W} ${H + 40} Z`;
 })();
 const BrandScene: React.FC<{t: number}> = ({t}) => {
+  // «في ميراكي ايفنت» — a paper invitation: a sage envelope slides up, the flap flips open,
+  // the cream card pops out carrying the crest + wordmark, paper cut-outs burst around it (12 fps stop-motion)
   const A = BRAND_AT;
   const tq = q12(t);
-  const rise = p(tq, A, 0.45, Easing.bezier(0.2, 1.2, 0.4, 1));
-  const stamp = p(t, A + 0.32, 0.32, Easing.bezier(0.34, 1.7, 0.64, 1));
-  const hit = t >= A + 0.32 && t < A + 0.49 ? 1 : 0;
-  const push = 1 + Math.max(0, t - A) * 0.025;
-  const word = p(t, A + 0.55, 0.45, ease);
+  const env = p(tq, A, 0.25, Easing.bezier(0.2, 1.3, 0.4, 1)); // envelope in
+  const open = tq >= A + 0.3; // flap flipped (two-step: half at A+0.22)
+  const half = tq >= A + 0.22 && !open;
+  const out = p(tq, A + 0.34, 0.3, Easing.bezier(0.3, 1.5, 0.5, 1)); // card rises
+  const landed = tq >= A + 0.64;
+  const hit = tq >= A + 0.64 && tq < A + 0.64 + 1 / 12 ? 1 : 0;
+  const ey = (1 - env) * 1100;
+  const er = (1 - env) * -8 + (random('envr' + Math.floor(tq * 12)) - 0.5) * 0.8;
+  const cardTop = 1120 - out * 560;
+  const bob = landed ? Math.sin((t - A) * 5) * 6 : 0;
+  const flap = open ? 'M150 1080 L540 790 L930 1080 Z' : half ? 'M150 1080 L540 1050 L930 1080 Z' : 'M150 1080 L540 1350 L930 1080 Z';
+  const bits = Array.from({length: 16}, (_, i) => {
+    const a = (i / 16) * Math.PI * 2 + random('ba' + i) * 0.4;
+    const r = 330 + random('br' + i) * 170;
+    return {x: 540 + Math.cos(a) * r, y: 930 + Math.sin(a) * r * 0.9, rot: random('bo' + i) * 360, kind: i % 4, c: [cfg.gold, C.beige, C.brown, '#E9A0A0'][i % 4], at: A + 0.62 + (i % 5) * 0.03};
+  });
   return (
-    <AbsoluteFill style={{transform: `scale(${push}) translateY(${hit * 6}px)`}}>
-      {/* torn crimson sheet slides up over the paper */}
-      <svg width={W} height={H + 80} style={{position: 'absolute', left: 0, top: (1 - rise) * (H + 140) - 40, transform: `rotate(${(1 - rise) * -4}deg)`, filter: 'drop-shadow(0 -14px 24px rgba(34,13,12,.3))'}}>
-        <path d={TORN} fill={C.red} />
-        <path d={TORN} fill="none" stroke={C.beige} strokeOpacity={0.35} strokeWidth={3} />
-      </svg>
-      {/* brand waves drawn by hand across the sheet */}
-      <svg width={W} height={H} style={{position: 'absolute', inset: 0, opacity: rise}}>
-        {Array.from({length: 6}, (_, i) => {
-          const y = 1480 + i * 72;
-          const d = `M -60 ${y} q 70 -46 140 0 t 140 0 t 140 0 t 140 0 t 140 0 t 140 0 t 140 0 t 140 0 t 140 0`;
-          return (
-            <g key={i} transform={`translate(${Math.sin(tq * 2 + i) * 14} 0)`}>
-              <Ink t={t} at={A + 0.12 + i * 0.06} dur={0.55} w={i % 2 ? 6 : 10} color={i % 3 === 1 ? C.brown : C.beige} d={d} />
-            </g>
-          );
-        })}
-      </svg>
-      {/* ink burst when the seal lands */}
+    <AbsoluteFill style={{transform: `translateY(${hit * 8}px)`}}>
+      <Paper color={C.red} />
       <svg width={W} height={H} style={{position: 'absolute', inset: 0}}>
-        {Array.from({length: 12}, (_, i) => {
-          const a = (i / 12) * Math.PI * 2;
-          const r1 = 250, r2 = 330 + (i % 2) * 40;
-          return <Ink key={i} t={t} at={A + 0.36} dur={0.25} w={7} color={C.beige} d={`M${540 + Math.cos(a) * r1} ${1010 + Math.sin(a) * r1} L${540 + Math.cos(a) * r2} ${1010 + Math.sin(a) * r2}`} />;
+        <defs>
+          <filter id="pshadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="14" stdDeviation="12" floodColor="#000" floodOpacity="0.35" />
+          </filter>
+        </defs>
+        <g transform={`translate(0 ${ey}) rotate(${er} 540 1330)`}>
+          {/* envelope back + inner lining */}
+          <rect x={150} y={1080} width={780} height={500} rx={10} fill="#6F8A67" stroke={INK} strokeWidth={7} filter="url(#pshadow)" />
+          {open && <path d={flap} fill="#7E9A75" stroke={INK} strokeWidth={7} strokeLinejoin="round" />}
+          {/* the invitation card */}
+          {out > 0 && (
+            <g transform={`translate(0 ${bob})`} filter="url(#pshadow)">
+              <rect x={220} y={cardTop} width={640} height={760} rx={14} fill="#F6EFE2" stroke={INK} strokeWidth={6} />
+              <rect x={244} y={cardTop + 24} width={592} height={712} rx={8} fill="none" stroke={cfg.gold} strokeWidth={5} />
+              <rect x={256} y={cardTop + 36} width={568} height={688} rx={6} fill="none" stroke={cfg.gold} strokeWidth={2} />
+              <image href={staticFile('brand/mark-red.png')} x={540 - 105} y={cardTop + 100} width={210} height={290} />
+              <image href={staticFile('brand/text-red.png')} x={540 - 200} y={cardTop + 420} width={400} height={192} />
+            </g>
+          )}
+          {/* front pocket */}
+          <path d="M150 1080 L540 1340 L930 1080 L930 1580 L150 1580 Z" fill="#8FA886" stroke={INK} strokeWidth={7} strokeLinejoin="round" />
+          <path d="M150 1580 L540 1300 L930 1580" fill="none" stroke={INK} strokeWidth={5} opacity={0.5} />
+          {!open && <path d={flap} fill="#9CB493" stroke={INK} strokeWidth={7} strokeLinejoin="round" />}
+          {/* a gold wax dot holding the closed flap */}
+          {!open && !half && <circle cx={540} cy={1330} r={34} fill={cfg.gold} stroke={INK} strokeWidth={5} />}
+        </g>
+        {/* paper cut-outs burst when the card lands */}
+        {bits.map((b, i) => {
+          if (tq < b.at) return null;
+          const k = tq < b.at + 1 / 12 ? 0.6 : 1;
+          const drift = (tq - b.at) * 30;
+          const sh = b.kind === 0 ? 'M0 -26 L7 -8 L26 -8 L11 4 L17 24 L0 12 L-17 24 L-11 4 L-26 -8 L-7 -8 Z' : b.kind === 1 ? 'M-16 -16 L16 -16 L16 16 L-16 16 Z' : b.kind === 2 ? 'M0 -22 L20 16 L-20 16 Z' : 'M0 -20 A20 20 0 1 1 -0.1 -20 Z';
+          return <path key={i} d={sh} fill={b.c} stroke={INK} strokeWidth={4} strokeLinejoin="round" transform={`translate(${b.x} ${b.y + drift}) rotate(${b.rot + drift * 2}) scale(${k * 1.4})`} />;
         })}
       </svg>
-      {/* the seal stamps down exactly on «موج» */}
-      {t >= A + 0.32 && (
-        <div style={{position: 'absolute', left: 540 - 200, top: 1010 - 200, width: 400, height: 400, transform: `scale(${2.2 - 1.2 * stamp}) rotate(${(1 - stamp) * -50}deg)`, opacity: Math.min(1, stamp * 3), filter: `drop-shadow(0 ${16 * stamp}px 20px rgba(0,0,0,.35))`}}>
-          <Img src={staticFile('brand/mark-beige.png')} style={{width: '100%', height: '100%', objectFit: 'contain'}} />
-        </div>
-      )}
-      {/* wordmark unmasks from the right under the seal */}
-      <div style={{position: 'absolute', left: 0, right: 0, top: 1290, display: 'flex', justifyContent: 'center', clipPath: `inset(-10% 0 -10% ${(1 - word) * 100}%)`, transform: `translateY(${(1 - word) * 20}px)`}}>
-        <Img src={staticFile('brand/text-beige.png')} style={{width: 420}} />
-      </div>
       <Chrome light />
     </AbsoluteFill>
   );
@@ -605,7 +620,7 @@ const Sparkles: React.FC<{t: number; at: number; n?: number}> = ({t, at, n = 10}
 };
 
 const seasonAt = () => [0, 1, 2, 3].map((k) => wordAt(13, k) - 0.05);
-const WARM_DONE = () => WIN(14)[0] - 0.1;
+const WARM_DONE = () => WIN(13)[1] + 0.02; // the national-day sentence ends → straight to the dressed shop
 
 const DrawScenes: React.FC<{t: number}> = ({t}) => {
   const s = seasonAt();
@@ -714,7 +729,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
             const label = ['شتوية', 'رمضان', 'عيد', 'يوم وطني'][i];
             return (
               <g key={i}>
-                <Disc t={t} at={a} color={discs[i]} cx={540} cy={1240} r={400} />
+                <circle cx={540} cy={1240} r={400} fill={discs[i]} /> {/* static disc — no grow */}
                 {i === 0 && (
                   <g>
                     <g transform="translate(540 1200) scale(1.6)"><Snowflake t={t} at={a - 0.5} /></g>
