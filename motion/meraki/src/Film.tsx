@@ -819,7 +819,7 @@ const EndCard: React.FC<{t: number}> = ({t}) => {
     );
   return (
     <AbsoluteFill>
-      <Paper color={C.red} />
+      <AbsoluteFill style={{background: C.red}} /> {/* plain green, no grain or fold line */}
       <div style={{position: 'absolute', left: 540 - 150, top: 480, width: 300, height: 414, opacity: Math.min(1, k * 2), transform: `scale(${1.6 - 0.6 * k}) rotate(${(1 - k) * -60 + (t - A) * 3}deg)`}}>
         <Img src={staticFile('brand/mark-beige.png')} style={{width: '100%', height: '100%', objectFit: 'contain'}} />
       </div>
