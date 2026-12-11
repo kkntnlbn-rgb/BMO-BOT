@@ -820,11 +820,6 @@ const EndCard: React.FC<{t: number}> = ({t}) => {
   return (
     <AbsoluteFill>
       <Paper color={C.red} />
-      <svg width={W} height={H} style={{position: 'absolute', opacity: 0.16}}>
-        {Array.from({length: 9}, (_, i) => (
-          <path key={i} d={`M -40 ${300 + i * 170} q 60 -40 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0`} fill="none" stroke={C.beige} strokeWidth={8} transform={`translate(${((tq * 40) % 240) - 120} 0)`} />
-        ))}
-      </svg>
       <div style={{position: 'absolute', left: 540 - 150, top: 480, width: 300, height: 414, opacity: Math.min(1, k * 2), transform: `scale(${1.6 - 0.6 * k}) rotate(${(1 - k) * -60 + (t - A) * 3}deg)`}}>
         <Img src={staticFile('brand/mark-beige.png')} style={{width: '100%', height: '100%', objectFit: 'contain'}} />
       </div>
@@ -834,7 +829,7 @@ const EndCard: React.FC<{t: number}> = ({t}) => {
       <div dir="rtl" style={{position: 'absolute', left: 0, right: 0, top: 1190, textAlign: 'center', fontFamily: AR, fontSize: 62, color: C.beige, visibility: t >= A + 0.8 ? 'visible' : 'hidden'}}>
         {cfg.tagline}
       </div>
-      {chip(A + 0.95, <svg width={60} height={60} viewBox="0 0 64 64"><rect x={2} y={2} width={60} height={60} rx={16} fill="#111" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29" fill="none" stroke="#25F4EE" strokeWidth={6} strokeLinecap="round" transform="translate(-2 -1)" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29 M36 14 Q38 24 48 25" fill="none" stroke="#FE2C55" strokeWidth={6} strokeLinecap="round" transform="translate(1 1)" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29 M36 14 Q38 24 48 25" fill="none" stroke="#fff" strokeWidth={6} strokeLinecap="round" /></svg>, cfg.user, 1310)}
+      {chip(A + 0.95, <svg width={60} height={60} viewBox="0 0 64 64"><defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#FEDA75" /><stop offset=".35" stopColor="#FA7E1E" /><stop offset=".65" stopColor="#D62976" /><stop offset="1" stopColor="#4F5BD5" /></linearGradient></defs><rect x={2} y={2} width={60} height={60} rx={17} fill="url(#ig)" /><rect x={14} y={14} width={36} height={36} rx={11} fill="none" stroke="#fff" strokeWidth={5} /><circle cx={32} cy={32} r={8.5} fill="none" stroke="#fff" strokeWidth={5} /><circle cx={42.5} cy={21.5} r={3} fill="#fff" /></svg>, cfg.user, 1310)}
       {chip(A + 1.15, <svg width={60} height={60} viewBox="0 0 64 64"><circle cx={32} cy={32} r={30} fill="#25A35A" /><path d="M22 18 Q18 20 19 27 Q22 38 32 45 Q40 50 45 46 L47 42 L40 37 L36 40 Q30 37 26 30 L29 26 L25 18 Z" fill="#fff" /></svg>, cfg.phone, 1440)}
       <Chrome light />
     </AbsoluteFill>
