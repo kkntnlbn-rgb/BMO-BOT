@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, interpolateColors, random, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {loadFont} from '@remotion/fonts';
-import {Boil, FILL, INK, Ink} from './Drawings';
+import {Boil, EDGE, FILL, INK, Ink, PaperDefs} from './Drawings';
 import {C, Panel, applyCfg, cfg, hexA} from './config';
 
 /* ───────── عقد الوفاء — wood doors & décor, in the Mouge / Siyaq paper style ───────── */
@@ -281,6 +281,7 @@ const WOOD = '#B98552';
 const WOOD_D = '#8A5A2B';
 const FACE = '#F1ECE3'; // painted door face
 const MDF = '#C9A57A'; // what shows under cheap paint
+const LINE = 'rgba(34,13,12,.4)'; // soft pencil line on paper
 
 /** a panel door in ink: frame, two raised panels, lever handle; optional peel / shine / warp */
 const DoorInk: React.FC<{t: number; at: number; x: number; top: number; w?: number; h?: number; face?: string; peel?: number; shine?: number; id: string; dur?: number}> = ({
@@ -318,18 +319,18 @@ const DoorInk: React.FC<{t: number; at: number; x: number; top: number; w?: numb
       {/* raised panels */}
       {[{y: top + 40, hh: h * 0.44}, {y: top + 80 + h * 0.44, hh: h * 0.44 - 80}].map((pn, i) => (
         <g key={i}>
-          <Ink t={t} at={at + 0.15 + i * 0.05} dur={dur} d={`M${L + 35} ${pn.y} L${L + 35 + pw} ${pn.y} L${L + 35 + pw} ${pn.y + pn.hh} L${L + 35} ${pn.y + pn.hh} Z`} w={5} />
-          <Ink t={t} at={at + 0.2 + i * 0.05} dur={dur} d={`M${L + 52} ${pn.y + 17} L${L + 18 + pw} ${pn.y + 17} L${L + 18 + pw} ${pn.y + pn.hh - 17} L${L + 52} ${pn.y + pn.hh - 17} Z`} w={3} />
+          <Ink t={t} at={at + 0.15 + i * 0.05} dur={dur} d={`M${L + 35} ${pn.y} L${L + 35 + pw} ${pn.y} L${L + 35 + pw} ${pn.y + pn.hh} L${L + 35} ${pn.y + pn.hh} Z`} w={4} color={LINE} />
+          <Ink t={t} at={at + 0.2 + i * 0.05} dur={dur} d={`M${L + 52} ${pn.y + 17} L${L + 18 + pw} ${pn.y + 17} L${L + 18 + pw} ${pn.y + pn.hh - 17} L${L + 52} ${pn.y + pn.hh - 17} Z`} w={3} color={LINE} />
         </g>
       ))}
       {/* lever handle */}
       <Ink t={t} at={at + 0.3} dur={0.2} d={`M${R - 34} ${top + h * 0.52} L${R - 78} ${top + h * 0.52}`} w={9} />
-      {tq >= at + 0.3 && <circle cx={R - 34} cy={top + h * 0.52} r={11} fill={cfg.gold} stroke={INK} strokeWidth={4} />}
+      {tq >= at + 0.3 && <circle cx={R - 34} cy={top + h * 0.52} r={11} fill={cfg.gold} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />}
       {/* paint peeling off in patches + flakes dropping */}
       {peel !== undefined && (
         <g clipPath={`url(#leaf${id})`}>
           {patches.map((pt, i) =>
-            tq >= pt.at ? <path key={i} d={blob(pt.cx, pt.cy, pt.r * Math.min(1, 0.5 + (tq - pt.at) * 2), id + 'b' + i)} fill={MDF} stroke={INK} strokeWidth={3} /> : null,
+            tq >= pt.at ? <path key={i} d={blob(pt.cx, pt.cy, pt.r * Math.min(1, 0.5 + (tq - pt.at) * 2), id + 'b' + i)} fill={MDF} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" /> : null,
           )}
           {tq >= peel + 0.4 && <path d={`M${L + w * 0.3} ${top} l 14 70 l -18 60 l 20 80`} fill="none" stroke={INK} strokeWidth={4} />}
         </g>
@@ -338,7 +339,7 @@ const DoorInk: React.FC<{t: number; at: number; x: number; top: number; w?: numb
         patches.map((pt, i) => {
           const f = tq - pt.at;
           if (f < 0 || f > 1.2) return null;
-          return <path key={'f' + i} d="M0 0 L22 6 L8 20 Z" fill={face} stroke={INK} strokeWidth={3} transform={`translate(${pt.cx + f * 30} ${pt.cy + f * f * 420}) rotate(${f * 300 + i * 40})`} />;
+          return <path key={'f' + i} d="M0 0 L22 6 L8 20 Z" fill={face} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" transform={`translate(${pt.cx + f * 30} ${pt.cy + f * f * 420}) rotate(${f * 300 + i * 40})`} />;
         })}
       {/* a gloss sweep */}
       {sh > 0 && sh < 1 && (
@@ -360,7 +361,7 @@ const Pop: React.FC<{t: number; at: number; x: number; y: number; s?: number; r?
   const tq = q12(t);
   if (tq < at) return null;
   const k = tq < at + 1 / 12 ? 1.15 : 1;
-  const jit = (random('pop' + x + y + Math.floor(tq * 12)) - 0.5) * 2;
+  const jit = 0;
   return <g transform={`translate(${x} ${y}) rotate(${r + jit}) scale(${s * k})`}>{children}</g>;
 };
 const Sparkles: React.FC<{t: number; at: number; n?: number; x0?: number; x1?: number; y0?: number; y1?: number}> = ({t, at, n = 8, x0 = 120, x1 = 960, y0 = 900, y1 = 1700}) => {
@@ -371,7 +372,7 @@ const Sparkles: React.FC<{t: number; at: number; n?: number; x0?: number; x1?: n
       {Array.from({length: n}, (_, i) => {
         if (Math.floor(tq * 6 + i) % 3 === 0) return null;
         const x = x0 + random('spx' + i + x0) * (x1 - x0), y = y0 + random('spy' + i + y0) * (y1 - y0);
-        return <path key={i} transform={`translate(${x} ${y}) scale(${0.6 + random('sps' + i) * 0.6})`} d="M0 -34 Q5 -5 34 0 Q5 5 0 34 Q-5 5 -34 0 Q-5 -5 0 -34 Z" fill={cfg.gold} stroke={INK} strokeWidth={4} />;
+        return <path key={i} transform={`translate(${x} ${y}) scale(${0.6 + random('sps' + i) * 0.6})`} d="M0 -34 Q5 -5 34 0 Q5 5 0 34 Q-5 5 -34 0 Q-5 -5 0 -34 Z" fill={cfg.gold} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />;
       })}
     </g>
   );
@@ -449,9 +450,10 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
   const tq = q12(t);
   const S2 = WIN(3)[0] - 0.08, S3 = WIN(5)[0] - 0.08, S4 = wordAt(6, 0) - 0.04;
   const S6 = WIN(9)[0] - 0.12, S8 = WIN(11)[0] - 0.06, S9 = WIN(12)[0] - 0.1, S10 = WIN(13)[0] - 0.06, S12 = WIN(15)[0] - 0.06;
-  const shake = (ts: number[], amp = 14) => (ts.some((x) => tq >= x && tq < x + 2 / 12) ? (Math.floor(tq * 12) % 2 ? amp : -amp) : 0);
+  const shake = (ts: number[], amp = 5) => (ts.some((x) => tq >= x && tq < x + 2 / 12) ? (Math.floor(tq * 12) % 2 ? amp : -amp) : 0);
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: 'absolute', inset: 0}}>
+      <PaperDefs />
       <g transform="translate(540 1760) scale(1.2) translate(-540 -1760)">
       {t < S2 && (
         // تدري وش الفرق بين باب يتقشر بسنتين وباب يعيش معك سنين؟ — two doors; the left one peels
@@ -472,13 +474,13 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
           <DoorInk id="c" t={t} at={S2 - 1} x={300} top={1000} shine={wordAt(4, 3)} />
           <DoorInk id="d" t={t} at={S2 - 1} x={780} top={1000} shine={wordAt(4, 3) + 0.08} />
           <Pop t={t} at={wordAt(3, 2)} x={540} y={1300}>
-            <circle r={62} fill={C.beige} stroke={INK} strokeWidth={7} />
+            <circle r={62} fill={C.beige} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
             <path d="M-30 -14 L30 -14 M-30 14 L30 14" stroke={INK} strokeWidth={11} strokeLinecap="round" />
           </Pop>
           {[300, 780].map((x, i) => (
             <Pop key={x} t={t} at={wordAt(4, 1) + i * 0.06} x={x} y={1640} r={i ? 3 : -3}>
-              <rect x={-90} y={-38} width={180} height={76} rx={14} fill={FACE} stroke={INK} strokeWidth={6} />
-              <rect x={-70} y={-22} width={44} height={44} rx={8} fill="#E9E2D6" stroke={INK} strokeWidth={4} />
+              <rect x={-90} y={-38} width={180} height={76} rx={14} fill={FACE} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
+              <rect x={-70} y={-22} width={44} height={44} rx={8} fill="#E9E2D6" stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
               <path d="M-8 -6 L60 -6 M-8 10 L40 10" stroke={INK} strokeWidth={5} strokeLinecap="round" />
             </Pop>
           ))}
@@ -500,7 +502,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
         <g transform={`translate(${shake([wordAt(6, 1), wordAt(6, 4), wordAt(6, 7)])} 0)`}>
           <Boil t={t} seed="s4">
             <Ink t={t} at={S4 - 1} d="M200 1720 L880 1720" w={10} />
-            <g transform="translate(540 1720) skewX(-5) rotate(-2) translate(-540 -1720)">
+            <g transform="translate(540 1720) skewX(-3) rotate(-1.2) translate(-540 -1720)">
               <DoorInk id="e" t={t} at={S4 - 1} x={540} top={1020} w={340} h={700} peel={S4 - 1} />
             </g>
             {/* stuck at the top: a jammed wedge */}
@@ -527,24 +529,24 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
             <Boil t={t} seed="s6">
               <Ink t={t} at={S6 - 1} d="M120 1720 L960 1720" w={10} />
               {/* the core */}
-              <rect x={L} y={top} width={Wd} height={h} fill={WOOD} stroke={INK} strokeWidth={8} />
+              <rect x={L} y={top} width={Wd} height={h} fill={WOOD} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
               <Grain x={L} y={top} w={Wd} h={h} n={12} seed="core" />
               {/* the two halves of the painted face slide apart */}
               <g transform={`translate(${-k * 250} 0)`}>
-                <rect x={L} y={top} width={Wd / 2} height={h} fill={FACE} stroke={INK} strokeWidth={8} />
-                <rect x={L + 34} y={top + 40} width={Wd / 2 - 34} height={h * 0.42} fill="none" stroke={INK} strokeWidth={5} />
-                <rect x={L + 34} y={top + 80 + h * 0.42} width={Wd / 2 - 34} height={h * 0.42 - 80} fill="none" stroke={INK} strokeWidth={5} />
+                <rect x={L} y={top} width={Wd / 2} height={h} fill={FACE} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
+                <rect x={L + 34} y={top + 40} width={Wd / 2 - 34} height={h * 0.42} fill="none" stroke={LINE} strokeWidth={4} />
+                <rect x={L + 34} y={top + 80 + h * 0.42} width={Wd / 2 - 34} height={h * 0.42 - 80} fill="none" stroke={LINE} strokeWidth={4} />
               </g>
               <g transform={`translate(${k * 250} 0)`}>
-                <rect x={L + Wd / 2} y={top} width={Wd / 2} height={h} fill={FACE} stroke={INK} strokeWidth={8} />
-                <rect x={L + Wd / 2} y={top + 40} width={Wd / 2 - 34} height={h * 0.42} fill="none" stroke={INK} strokeWidth={5} />
-                <rect x={L + Wd / 2} y={top + 80 + h * 0.42} width={Wd / 2 - 34} height={h * 0.42 - 80} fill="none" stroke={INK} strokeWidth={5} />
-                <circle cx={L + Wd - 30} cy={top + h * 0.52} r={11} fill={cfg.gold} stroke={INK} strokeWidth={4} />
+                <rect x={L + Wd / 2} y={top} width={Wd / 2} height={h} fill={FACE} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
+                <rect x={L + Wd / 2} y={top + 40} width={Wd / 2 - 34} height={h * 0.42} fill="none" stroke={LINE} strokeWidth={4} />
+                <rect x={L + Wd / 2} y={top + 80 + h * 0.42} width={Wd / 2 - 34} height={h * 0.42 - 80} fill="none" stroke={LINE} strokeWidth={4} />
+                <circle cx={L + Wd - 30} cy={top + h * 0.52} r={11} fill={cfg.gold} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
               </g>
               {/* magnifier on the core */}
               {k >= 1 && (
                 <Pop t={t} at={wordAt(9, 3) + 0.3} x={600} y={1270} r={-8}>
-                  <circle r={110} fill="#FFF8E8" fillOpacity={0.35} stroke={INK} strokeWidth={14} />
+                  <circle r={110} fill="#FFF8E8" fillOpacity={0.35} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
                   <path d="M78 78 L170 170" stroke={INK} strokeWidth={26} strokeLinecap="round" />
                 </Pop>
               )}
@@ -556,7 +558,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
         // ودهان طبقات مو وجه واحد — three paint layers stack on solid wood; a single coat gets an X
         <Boil t={t} seed="s8">
           {/* right: layered */}
-          <rect x={560} y={1500} width={400} height={150} fill={WOOD} stroke={INK} strokeWidth={8} />
+          <rect x={560} y={1500} width={400} height={150} fill={WOOD} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
           <Grain x={560} y={1500} w={400} h={150} n={4} seed="r" />
           {[
             {c: '#CFC6B6', n: '١'},
@@ -569,7 +571,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
             const y = 1500 - (i + 1) * 70;
             return (
               <g key={i} transform={`translate(${(1 - k) * 600} 0)`}>
-                <rect x={560} y={y} width={400} height={70} rx={6} fill={ly.c} stroke={INK} strokeWidth={6} />
+                <rect x={560} y={y} width={400} height={70} rx={6} fill={ly.c} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
                 <text x={600} y={y + 52} fontFamily={AR} fontSize={48} fill={INK} textAnchor="middle">{ly.n}</text>
               </g>
             );
@@ -578,8 +580,8 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
           {/* left: one coat */}
           {tq >= wordAt(11, 2) && (
             <g>
-              <rect x={120} y={1500} width={360} height={150} fill={MDF} stroke={INK} strokeWidth={8} />
-              <rect x={120} y={1470} width={360} height={30} fill="#FBF8F2" stroke={INK} strokeWidth={6} />
+              <rect x={120} y={1500} width={360} height={150} fill={MDF} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
+              <rect x={120} y={1470} width={360} height={30} fill="#FBF8F2" stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
               <Label t={t} at={wordAt(11, 3)} x={300} y={1720} text="وجه واحد" size={66} color="#9A3B2A" />
             </g>
           )}
@@ -601,9 +603,9 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
         <Boil t={t} seed="s10">
           <Ink t={t} at={S10 - 1} d="M200 1720 L880 1720" w={10} />
           <DoorInk id="g" t={t} at={S10 - 1} x={540} top={1020} w={340} h={700} />
-          <Pop t={t} at={wordAt(13, 1)} x={200} y={1150} r={-20}><Hammer t={t} at={-1} /></Pop>
+          <Pop t={t} at={wordAt(13, 1)} x={250} y={1150} r={-20}><Hammer t={t} at={-1} /></Pop>
           <Pop t={t} at={wordAt(13, 1) + 0.15} x={800} y={1200} r={15} s={0.9}><Saw t={t} at={-1} /></Pop>
-          <Pop t={t} at={wordAt(13, 2)} x={190} y={1540} s={0.9}><Tape t={t} at={-1} /></Pop>
+          <Pop t={t} at={wordAt(13, 2)} x={235} y={1540} s={0.9}><Tape t={t} at={-1} /></Pop>
           <Pop t={t} at={wordAt(13, 3)} x={840} y={1560} r={-30} s={0.8}><Pencil t={t} at={-1} /></Pop>
         </Boil>
       )}
@@ -611,14 +613,14 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
         // ولا تتساهل فيه أبد — a quality checklist, then a stamp
         <Boil t={t} seed="s12">
           <g transform="rotate(-2 540 1300)">
-            <rect x={170} y={930} width={740} height={720} rx={18} fill="#FBF6EC" stroke={INK} strokeWidth={8} />
+            <rect x={170} y={930} width={740} height={720} rx={18} fill="#FBF6EC" stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
             <rect x={460} y={900} width={160} height={60} fill="#E8D8B6" opacity={0.85} />
             {['خشب ناشف', 'دهان طبقات', 'تركيب متقن'].map((s2, i) => {
               const a = WIN(15)[0] + i * 0.28;
               const y = 1080 + i * 170;
               return (
                 <g key={i}>
-                  <rect x={720} y={y - 50} width={84} height={84} rx={12} fill="#fff" stroke={INK} strokeWidth={6} />
+                  <rect x={720} y={y - 50} width={84} height={84} rx={12} fill="#fff" stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
                   <Ink t={t} at={a} dur={0.2} d={`M735 ${y - 8} L758 ${y + 18} L795 ${y - 36}`} w={12} color="#2F7A3E" />
                   <text x={680} y={y + 18} fontFamily={AR} fontSize={64} fill={INK} textAnchor="end">{s2}</text>
                 </g>
@@ -660,11 +662,11 @@ const BrandScene: React.FC<{t: number}> = ({t}) => {
     const x = side < 0 ? X0 : X1 - w;
     return (
       <g>
-        <rect x={x} y={Y0} width={w} height={Y1 - Y0} fill={C.red} stroke={INK} strokeWidth={7} />
+        <rect x={x} y={Y0} width={w} height={Y1 - Y0} fill={C.red} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
         {[0, 1, 2, 3].map((i) => (
           <rect key={i} x={x + w * 0.18} y={Y0 + 90 + i * 150} width={w * 0.64} height={70} fill={C.beige} opacity={0.9} />
         ))}
-        {k > 0.6 && <circle cx={side < 0 ? x + w - 28 : x + 28} cy={(Y0 + Y1) / 2} r={11} fill={cfg.gold} stroke={INK} strokeWidth={4} />}
+        {k > 0.6 && <circle cx={side < 0 ? x + w - 28 : x + 28} cy={(Y0 + Y1) / 2} r={11} fill={cfg.gold} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />}
       </g>
     );
   };
@@ -674,10 +676,11 @@ const BrandScene: React.FC<{t: number}> = ({t}) => {
     return {x: 540 + Math.cos(a) * r, y: 1360 + Math.sin(a) * r * 0.8, rot: random('co' + i) * 360, at: logoAt + (i % 4) * 0.03, c: [WOOD, cfg.gold, WOOD_D, C.beige][i % 4]};
   });
   return (
-    <AbsoluteFill style={{transform: `translateY(${hit * 8}px)`}}>
+    <AbsoluteFill style={{transform: `translateY(${hit * 3}px)`}}>
       <Paper color={cfg.warm} />
       <Chrome />
       <svg width={W} height={H} style={{position: 'absolute', inset: 0}}>
+        <PaperDefs />
         {/* light behind the opening */}
         {k < 1 && (
           <g>
@@ -695,9 +698,9 @@ const BrandScene: React.FC<{t: number}> = ({t}) => {
         ))}
         <Ink t={t} at={A + 0.08} dur={0.2} d={`M${X0 - 110} ${Y1 + 40} L${X1 + 110} ${Y1 + 40} L${X1 + 110} ${Y1 + 80} L${X0 - 110} ${Y1 + 80} Z`} fill={C.red} w={7} />
         {/* the opening: logo behind the leaves */}
-        <rect x={X0} y={Y0} width={X1 - X0} height={Y1 - Y0} fill="#FFF8EA" stroke={INK} strokeWidth={7} />
+        <rect x={X0} y={Y0} width={X1 - X0} height={Y1 - Y0} fill="#FFF8EA" stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
         {land ? (
-          <image href={staticFile('brand/logo-brown.png')} x={540 - 190 * (hit ? 1.1 : 1)} y={1128 - (hit ? 28 : 0)} width={380 * (hit ? 1.1 : 1)} height={563 * (hit ? 1.1 : 1)} />
+          <image href={staticFile('brand/logo-brown.png')} x={540 - 170 * (hit ? 1.08 : 1)} y={1150 - (hit ? 20 : 0)} width={340 * (hit ? 1.08 : 1)} height={504 * (hit ? 1.08 : 1)} />
         ) : (
           k < 1 && <image href={staticFile('brand/mark-brown.png')} x={540 - 185} y={1140} width={370} height={446} />
         )}
@@ -707,7 +710,7 @@ const BrandScene: React.FC<{t: number}> = ({t}) => {
         {chips.map((b, i) => {
           if (tq < b.at) return null;
           const drift = (tq - b.at) * 40;
-          return <path key={i} d="M-20 -8 L22 -14 L18 10 L-16 14 Z" fill={b.c} stroke={INK} strokeWidth={4} transform={`translate(${b.x} ${b.y + drift}) rotate(${b.rot + drift * 3}) scale(1.3)`} />;
+          return <path key={i} d="M-20 -8 L22 -14 L18 10 L-16 14 Z" fill={b.c} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" transform={`translate(${b.x} ${b.y + drift}) rotate(${b.rot + drift * 3}) scale(1.3)`} />;
         })}
       </svg>
     </AbsoluteFill>
@@ -721,7 +724,7 @@ const EndCard: React.FC<{t: number}> = ({t}) => {
   const tq = q12(t);
   const chip = (at: number, icon: React.ReactNode, text: string, y: number, ar?: boolean) =>
     tq >= at && (
-      <div style={{position: 'absolute', left: 0, right: 0, top: y, display: 'flex', justifyContent: 'center', transform: `scale(${tq < at + 1 / 12 ? 1.1 : 1}) rotate(${(random('ch' + y + Math.floor(tq * 12)) - 0.5) * 1.2}deg)`}}>
+      <div style={{position: 'absolute', left: 0, right: 0, top: y, display: 'flex', justifyContent: 'center', transform: `scale(${tq < at + 1 / 12 ? 1.06 : 1})`}}>
         <div dir={ar ? 'rtl' : 'ltr'} style={{display: 'flex', alignItems: 'center', gap: 22, background: C.beige, borderRadius: 26, padding: ar ? '10px 22px 16px 40px' : '14px 40px 14px 22px', border: `4px solid ${cfg.gold}`, boxShadow: '0 10px 18px rgba(0,0,0,.25)'}}>
           {icon}
           <div style={{fontFamily: ar ? AR : 'Arial, Helvetica, sans-serif', fontWeight: ar ? 400 : 700, fontSize: ar ? 58 : 54, color: C.red, direction: ar ? 'rtl' : 'ltr'}}>{text}</div>
@@ -744,8 +747,8 @@ const EndCard: React.FC<{t: number}> = ({t}) => {
         {cfg.tagline}
       </div>
       {chip(wordAt(18, 0), <svg width={60} height={60} viewBox="0 0 64 64"><rect x={4} y={14} width={56} height={42} rx={10} fill={C.red} /><rect x={20} y={6} width={22} height={12} rx={4} fill={C.red} /><circle cx={32} cy={35} r={12} fill="none" stroke={C.beige} strokeWidth={5} /></svg>, 'صوّر الباب اللي تبيه', 1230, true)}
-      {chip(wordAt(19, 0), <svg width={60} height={60} viewBox="0 0 64 64"><circle cx={32} cy={32} r={30} fill="#25A35A" /><path d="M22 18 Q18 20 19 27 Q22 38 32 45 Q40 50 45 46 L47 42 L40 37 L36 40 Q30 37 26 30 L29 26 L25 18 Z" fill="#fff" /></svg>, cfg.phone, 1370)}
-      {chip(wordAt(19, 2), <svg width={60} height={60} viewBox="0 0 64 64"><rect x={4} y={4} width={56} height={56} rx={16} fill={C.red} /><circle cx={32} cy={32} r={12} fill="none" stroke={C.beige} strokeWidth={6} /><circle cx={46} cy={18} r={4} fill={C.beige} /></svg>, cfg.user, 1500)}
+      {chip(wordAt(19, 0), <svg width={128} height={60} viewBox="0 0 136 64"><g transform="translate(72 0)"><circle cx={32} cy={32} r={30} fill={C.red} /><path d="M22 18 Q18 20 19 27 Q22 38 32 45 Q40 50 45 46 L47 42 L40 37 L36 40 Q30 37 26 30 L29 26 L25 18 Z" fill={C.beige} /></g><svg width={64} height={64} viewBox="0 0 64 64"><circle cx={32} cy={32} r={30} fill="#25A35A" /><path d="M22 18 Q18 20 19 27 Q22 38 32 45 Q40 50 45 46 L47 42 L40 37 L36 40 Q30 37 26 30 L29 26 L25 18 Z" fill="#fff" /></svg></svg>, cfg.phone, 1370)}
+      {chip(wordAt(19, 2), <svg width={60} height={60} viewBox="0 0 64 64"><rect x={2} y={2} width={60} height={60} rx={16} fill="#111" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29" fill="none" stroke="#25F4EE" strokeWidth={6} strokeLinecap="round" transform="translate(-2 -1)" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29 M36 14 Q38 24 48 25" fill="none" stroke="#FE2C55" strokeWidth={6} strokeLinecap="round" transform="translate(1 1)" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29 M36 14 Q38 24 48 25" fill="none" stroke="#fff" strokeWidth={6} strokeLinecap="round" /></svg>, cfg.user, 1500)}
       <Chrome light />
     </AbsoluteFill>
   );

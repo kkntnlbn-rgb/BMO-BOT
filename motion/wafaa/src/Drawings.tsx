@@ -9,14 +9,36 @@ const q12 = (t: number) => Math.floor(t * 12) / 12;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 export const drawK = (t: number, at: number, d = 0.6) => clamp((q12(t) - at) / d);
 
-/** stroke draw-on helper */
+/** soft edge for paper cut-outs */
+export const EDGE = 'rgba(34,13,12,.5)';
+/** cut-paper filter: rough scissor edge + paper grain + a soft drop shadow (put <PaperDefs/> in every svg) */
+export const PaperDefs: React.FC = () => (
+  <defs>
+    <filter id="pp" x="-15%" y="-15%" width="130%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="4" result="n1" />
+      <feDisplacementMap in="SourceGraphic" in2="n1" scale="5" xChannelSelector="R" yChannelSelector="G" result="rough" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9" result="grain" />
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.62  0 0 0 0 0.55  0 0 0 0 0.48  0 0 0 0.45 0" result="g2" />
+      <feComposite in="g2" in2="rough" operator="in" result="g3" />
+      <feBlend in="g3" in2="rough" mode="multiply" result="tex" />
+      <feDropShadow in="tex" dx="0" dy="7" stdDeviation="5" floodColor="#3A2310" floodOpacity="0.3" />
+    </filter>
+  </defs>
+);
+
+/** filled shapes = paper cut-outs that drop in (no draw-on); open strokes = pencil lines drawn on */
 export const Ink: React.FC<{d: string; t: number; at: number; dur?: number; w?: number; fill?: string; color?: string}> = ({d, t, at, dur = 0.6, w = 7, fill = 'none', color = INK}) => {
+  if (fill !== 'none') {
+    const tq = q12(t);
+    if (tq < at) return null;
+    const s = tq < at + 1 / 12 ? 1.05 : 1;
+    return <path d={d} fill={fill} stroke={EDGE} strokeWidth={2.5} strokeLinejoin="round" filter="url(#pp)" style={{transformBox: 'fill-box', transformOrigin: 'center', transform: `scale(${s})`}} />;
+  }
   const k = drawK(t, at, dur);
   return (
     <path
       d={d}
-      fill={fill}
-      fillOpacity={k >= 1 ? 1 : 0}
+      fill="none"
       stroke={color}
       strokeWidth={w}
       strokeLinecap="round"
@@ -31,10 +53,10 @@ export const Ink: React.FC<{d: string; t: number; at: number; dur?: number; w?: 
 
 /** hand-drawn boil: tiny per-frame jitter at 12fps */
 export const Boil: React.FC<{t: number; seed: string; children: React.ReactNode}> = ({t, seed, children}) => {
-  const n = Math.floor(t * 12);
-  const dx = (random(seed + 'x' + n) - 0.5) * 2.2;
-  const dy = (random(seed + 'y' + n) - 0.5) * 2.2;
-  const r = (random(seed + 'r' + n) - 0.5) * 0.5;
+  const n = Math.floor(t * 4); // a calm boil (4 fps, sub-pixel)
+  const dx = (random(seed + 'x' + n) - 0.5) * 0.8;
+  const dy = (random(seed + 'y' + n) - 0.5) * 0.8;
+  const r = (random(seed + 'r' + n) - 0.5) * 0.12;
   return <g transform={`translate(${dx} ${dy}) rotate(${r} 200 240)`}>{children}</g>;
 };
 
