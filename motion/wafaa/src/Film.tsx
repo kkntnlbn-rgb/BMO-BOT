@@ -234,14 +234,19 @@ const QBubble: React.FC<{t: number; at: number; x: number; y: number; r: number;
   );
 };
 /* ───────── real work inside the card (hard cuts on the voice) ───────── */
-// [start, length, photo, push-in origin]
-const PHOTOS: [number, number, string, string][] = [
-  [13.76, 2.26, 'door-white', '55% 45%'], // والثاني ولا كأنه انلمس — the finished white panel door
-  [18.0, 1.0, 'factory', '40% 55%'], // خشب ناشف — raw solid-wood doors in the workshop
-  [25.36, 2.34, 'door-veneer', '50% 40%'], // واختار دايم باب تعرف وش داخله — the walnut chevron door
-  [30.66, 2.18, 'lobby', '45% 50%'], // نهتم باللي داخل قبل اللي برا — a finished wood interior
+// Al-Wafaa's own work only ever shows up on the good side of the story.
+// [start, length, photo, push-in origin, zoom]
+const PHOTOS: [number, number, string, string, number][] = [
+  [3.16, 1.62, 'door-veneer', '50% 22%', 1.35], // وباب يعيش معك سنين؟ — the walnut chevron, close
+  [13.76, 2.26, 'door-white', '55% 45%', 1.04], // والثاني ولا كأنه انلمس — the finished white panel door
+  [18.0, 1.0, 'factory', '40% 55%', 1.04], // خشب ناشف — raw solid-wood doors in the workshop
+  [23.9, 1.42, 'lobby', '46% 74%', 1.55], // خل نجار يشوف وضعه — their craftsman at work
+  [25.36, 2.34, 'door-veneer', '50% 40%', 1.04], // واختار دايم باب تعرف وش داخله — the walnut chevron door
+  [30.66, 2.18, 'lobby', '45% 50%', 1.04], // نهتم باللي داخل قبل اللي برا — a finished wood interior
 ];
-const inCard = (t: number) => PHOTOS.some(([a, l]) => t >= a && t < a + l);
+/** [start, length, clip, from] — the «what is this?!» reaction on the squeaking door */
+const CLIPS: [number, number, string, number][] = [[11.44, 2.3, 'react', 0.1]];
+const inCard = (t: number) => [...PHOTOS, ...CLIPS].some(([a, l]) => t >= a && t < a + l);
 const inBrand = (t: number) => t >= BRAND_AT && t < BRAND_END;
 /** paper: normal → hot summer tint on «أول صيف» → back to normal */
 const paperAt = (t: number) => interpolateColors(t, [8.8, 9.2, 13.2, 13.7], [C.paper, cfg.cold, cfg.cold, C.paper]);
@@ -257,12 +262,15 @@ const Story: React.FC = () => {
       <Chrome />
       {card && !end && (
         <Card>
-          {PHOTOS.map(([a, l, src, o]) => {
+          {CLIPS.map(([a, l, src, f], i) => (
+            <Clip key={i} src={src} at={a} len={l} from={f} />
+          ))}
+          {PHOTOS.map(([a, l, src, o, z]) => {
             if (t < a || t >= a + l) return null;
             const k = (t - a) / l;
             return (
-              <AbsoluteFill key={src}>
-                <Img src={staticFile(`photos/${src}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover', filter: 'saturate(.95) contrast(1.04)', transform: `scale(${1.04 + k * 0.08})`, transformOrigin: o}} />
+              <AbsoluteFill key={a}>
+                <Img src={staticFile(`photos/${src}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover', filter: 'saturate(.95) contrast(1.04)', transform: `scale(${z + k * 0.08})`, transformOrigin: o}} />
               </AbsoluteFill>
             );
           })}
@@ -281,12 +289,15 @@ const WOOD = '#B98552';
 const WOOD_D = '#8A5A2B';
 const FACE = '#F1ECE3'; // painted door face
 const MDF = '#C9A57A'; // what shows under cheap paint
-const LINE = 'rgba(34,13,12,.4)'; // soft pencil line on paper
+const LINE = 'rgba(34,13,12,.4)';
+const CHEAP = '#D2CDC4'; // a generic flat door, grey-beige // soft pencil line on paper
 
 /** a panel door in ink: frame, two raised panels, lever handle; optional peel / shine / warp */
-const DoorInk: React.FC<{t: number; at: number; x: number; top: number; w?: number; h?: number; face?: string; peel?: number; shine?: number; id: string; dur?: number}> = ({
-  t, at, x, top, w = 300, h = 620, face = FACE, peel, shine, id, dur = 0.4,
+const DoorInk: React.FC<{t: number; at: number; x: number; top: number; w?: number; h?: number; face?: string; peel?: number; shine?: number; id: string; dur?: number; cheap?: boolean}> = ({
+  t, at, x, top, w = 300, h = 620, face: face0 = FACE, peel, shine, id, dur = 0.4, cheap,
 }) => {
+  // «cheap» = a generic flat grey door with a round knob — never Al-Wafaa's panel design
+  const face = cheap ? CHEAP : face0;
   const L = x - w / 2, R = x + w / 2, B = top + h;
   const tq = q12(t);
   const pw = w - 70;
@@ -314,18 +325,18 @@ const DoorInk: React.FC<{t: number; at: number; x: number; top: number; w?: numb
         </clipPath>
       </defs>
       {/* frame */}
-      <Ink t={t} at={at} dur={dur} d={`M${L - 26} ${B} L${L - 26} ${top - 26} L${R + 26} ${top - 26} L${R + 26} ${B}`} fill={WOOD_D} w={8} />
+      <Ink t={t} at={at} dur={dur} d={`M${L - 26} ${B} L${L - 26} ${top - 26} L${R + 26} ${top - 26} L${R + 26} ${B}`} fill={cheap ? '#8F8A82' : WOOD_D} w={8} />
       <Ink t={t} at={at + 0.05} dur={dur} d={`M${L} ${top} L${R} ${top} L${R} ${B} L${L} ${B} Z`} fill={face} w={8} />
       {/* raised panels */}
-      {[{y: top + 40, hh: h * 0.44}, {y: top + 80 + h * 0.44, hh: h * 0.44 - 80}].map((pn, i) => (
+      {!cheap && [{y: top + 40, hh: h * 0.44}, {y: top + 80 + h * 0.44, hh: h * 0.44 - 80}].map((pn, i) => (
         <g key={i}>
           <Ink t={t} at={at + 0.15 + i * 0.05} dur={dur} d={`M${L + 35} ${pn.y} L${L + 35 + pw} ${pn.y} L${L + 35 + pw} ${pn.y + pn.hh} L${L + 35} ${pn.y + pn.hh} Z`} w={4} color={LINE} />
           <Ink t={t} at={at + 0.2 + i * 0.05} dur={dur} d={`M${L + 52} ${pn.y + 17} L${L + 18 + pw} ${pn.y + 17} L${L + 18 + pw} ${pn.y + pn.hh - 17} L${L + 52} ${pn.y + pn.hh - 17} Z`} w={3} color={LINE} />
         </g>
       ))}
       {/* lever handle */}
-      <Ink t={t} at={at + 0.3} dur={0.2} d={`M${R - 34} ${top + h * 0.52} L${R - 78} ${top + h * 0.52}`} w={9} />
-      {tq >= at + 0.3 && <circle cx={R - 34} cy={top + h * 0.52} r={11} fill={cfg.gold} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />}
+      {!cheap && <Ink t={t} at={at + 0.3} dur={0.2} d={`M${R - 34} ${top + h * 0.52} L${R - 78} ${top + h * 0.52}`} w={9} />}
+      {tq >= at + 0.3 && <circle cx={R - 34} cy={top + h * 0.52} r={cheap ? 16 : 11} fill={cheap ? '#A9A49B' : cfg.gold} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />}
       {/* paint peeling off in patches + flakes dropping */}
       {peel !== undefined && (
         <g clipPath={`url(#leaf${id})`}>
@@ -459,7 +470,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
         // تدري وش الفرق بين باب يتقشر بسنتين وباب يعيش معك سنين؟ — two doors; the left one peels
         <Boil t={t} seed="s1">
           <Ink t={t} at={-1} d="M60 1720 L1020 1720" w={10} />
-          <DoorInk id="a" t={t} at={-1} x={320} top={1060} peel={wordAt(1, 1)} />
+          <DoorInk id="a" cheap t={t} at={-1} x={320} top={1060} peel={wordAt(1, 1)} />
           <DoorInk id="b" t={t} at={-1} x={760} top={1060} shine={wordAt(2, 1)} />
           <Label t={t} at={wordAt(1, 2)} x={320} y={1000} text="سنتين" color="#9A3B2A" />
           <Label t={t} at={wordAt(2, 3)} x={760} y={1000} text="سنين" color={WOOD_D} />
@@ -471,8 +482,8 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
         // بالبداية تحسبهم نفس الشي، نفس اللون ونفس اللمعة — twins, an «=», same swatch, same shine
         <Boil t={t} seed="s2">
           <Ink t={t} at={S2 - 1} d="M60 1720 L1020 1720" w={10} />
-          <DoorInk id="c" t={t} at={S2 - 1} x={300} top={1000} shine={wordAt(4, 3)} />
-          <DoorInk id="d" t={t} at={S2 - 1} x={780} top={1000} shine={wordAt(4, 3) + 0.08} />
+          <DoorInk id="c" cheap t={t} at={S2 - 1} x={300} top={1000} shine={wordAt(4, 3)} />
+          <DoorInk id="d" cheap t={t} at={S2 - 1} x={780} top={1000} shine={wordAt(4, 3) + 0.08} />
           <Pop t={t} at={wordAt(3, 2)} x={540} y={1300}>
             <circle r={62} fill={C.beige} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
             <path d="M-30 -14 L30 -14 M-30 14 L30 14" stroke={INK} strokeWidth={11} strokeLinecap="round" />
@@ -480,7 +491,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
           {[300, 780].map((x, i) => (
             <Pop key={x} t={t} at={wordAt(4, 1) + i * 0.06} x={x} y={1640} r={i ? 3 : -3}>
               <rect x={-90} y={-38} width={180} height={76} rx={14} fill={FACE} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-              <rect x={-70} y={-22} width={44} height={44} rx={8} fill="#E9E2D6" stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
+              <rect x={-70} y={-22} width={44} height={44} rx={8} fill={CHEAP} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
               <path d="M-8 -6 L60 -6 M-8 10 L40 10" stroke={INK} strokeWidth={5} strokeLinecap="round" />
             </Pop>
           ))}
@@ -503,7 +514,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
           <Boil t={t} seed="s4">
             <Ink t={t} at={S4 - 1} d="M200 1720 L880 1720" w={10} />
             <g transform="translate(540 1720) skewX(-3) rotate(-1.2) translate(-540 -1720)">
-              <DoorInk id="e" t={t} at={S4 - 1} x={540} top={1020} w={340} h={700} peel={S4 - 1} />
+              <DoorInk id="e" cheap t={t} at={S4 - 1} x={540} top={1020} w={340} h={700} peel={S4 - 1} />
             </g>
             {/* stuck at the top: a jammed wedge */}
             {tq >= wordAt(6, 1) && <path d="M640 1000 L700 960 L700 1010 Z" fill="#9A3B2A" stroke={INK} strokeWidth={5} />}
@@ -593,7 +604,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
         <g transform={`translate(${shake([wordAt(12, 5)])} 0)`}>
           <Boil t={t} seed="s9">
             <Ink t={t} at={S9 - 1} d="M200 1720 L880 1720" w={10} />
-            <DoorInk id="f" t={t} at={S9 - 1} x={540} top={1020} w={340} h={700} peel={wordAt(12, 3)} />
+            <DoorInk id="f" cheap t={t} at={S9 - 1} x={540} top={1020} w={340} h={700} peel={wordAt(12, 3)} />
             {tq >= wordAt(12, 5) && <path d="M640 1000 L700 960 L700 1010 Z" fill="#9A3B2A" stroke={INK} strokeWidth={5} />}
           </Boil>
         </g>
