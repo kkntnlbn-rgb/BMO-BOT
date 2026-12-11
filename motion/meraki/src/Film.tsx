@@ -234,15 +234,25 @@ const Seal: React.FC<{t: number; at: number; size: number; color?: 'red' | 'beig
   );
 };
 
-/* ───────── shots inside the card (hard cuts on the voice) — only the two reactions ───────── */
+/* ───────── shots inside the card (hard cuts on the voice) ───────── */
 // [start, length, source, sourceFrom]
 const SHOTS: [number, number, string, number][] = [
   [1.45, 0.8, 'react1', 0.4], // وين تروحون؟ — the thinking reaction (muted)
   [6.5, 1.82, 'react2', 0.2], // أكيد بتقولون: «خلنا نروح مكان ثاني!» — the wide-eyed reaction (muted)
-  [17.5, 1.1, 'setup', 0.3], // نزيّن ونجهّز مساحتكم — a real Meraki setup: the food table
-  [18.6, 1.35, 'setup', 3.9], // بأجواء احتفالية — the full table with the arch
+  [17.5, 1.1, 'brand', 0.3], // نزيّن ونجهّز مساحتكم — Meraki's own work: the blue «عزنا بكرمنا» board
+  [18.6, 1.35, 'brand', 8.6], // بأجواء احتفالية — coffee poured at the board
 ];
-const inCard = (t: number) => SHOTS.some(([a, l]) => t >= a && t < a + l);
+/** season moments that cut to real footage: «شتوية» → the blanket photo, «يوم وطني» → the national-day clip until the word ends */
+const seasonShots = (): [number, number, string, number][] => {
+  const s = seasonAt();
+  return [[s[3], WIN(14)[0] + 0.45 - s[3], 'national', 6.0]]; // ≈1.5 s: the word, then a beat into «تلقونا»
+};
+const winterPhoto = (): [number, number] => {
+  const s = seasonAt();
+  return [s[0], s[1] - s[0]];
+};
+const allShots = () => [...SHOTS, ...seasonShots()];
+const inCard = (t: number) => allShots().some(([a, l]) => t >= a && t < a + l) || (t >= winterPhoto()[0] && t < winterPhoto()[0] + winterPhoto()[1]);
 const inBrand = (t: number) => t >= BRAND_AT && t < BRAND_END;
 /** paper: normal → cold grey-blue on «the plain shop» → warm after the pause */
 const paperAt = (t: number) => interpolateColors(t, [3.5, 3.9, WARM_AT, WARM_AT + 0.5], [C.paper, cfg.cold, cfg.cold, cfg.warm]);
@@ -258,9 +268,19 @@ const Story: React.FC = () => {
       <Chrome />
       {card && !end && (
         <Card>
-          {SHOTS.map(([a, l, s2, f], i) => (
+          {allShots().map(([a, l, s2, f], i) => (
             <Clip key={i} src={s2} at={a} len={l} from={f} bw={s2 === 'react1'} />
           ))}
+          {(() => {
+            const [a, l] = winterPhoto();
+            if (t < a || t >= a + l) return null;
+            const k = (t - a) / l;
+            return (
+              <AbsoluteFill>
+                <Img src={staticFile('photos/winter.jpg')} style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${1.04 + k * 0.08})`, transformOrigin: '45% 35%'}} />
+              </AbsoluteFill>
+            );
+          })()}
         </Card>
       )}
       {!card && !brand && !end && <DrawScenes t={t} />}
