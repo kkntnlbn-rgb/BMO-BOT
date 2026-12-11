@@ -416,46 +416,112 @@ const Scissors: React.FC<{t: number; at: number}> = ({t, at}) => (
 
 /* ───────── the shop, drawn in ink (cold greys or warm brand colours) ───────── */
 const AWN_Y = 1040;
+const LIGHT_Y = 1000; // where the café's light string / lanterns hang
 const scallops = (x0: number, x1: number, y: number, n: number) => {
   const w = (x1 - x0) / n;
   let d = `M${x0} ${y}`;
   for (let i = 0; i < n; i++) d += ` q ${w / 2} ${w * 0.55} ${w} 0`;
   return d + ' Z';
 };
+/** an arched-front café: cornice, fascia sign, arched window + arched door, bistro table, two potted plants */
 const ShopInk: React.FC<{t: number; at: number; warm: boolean}> = ({t, at, warm}) => {
-  const wall = warm ? '#EBDCC0' : '#B9C1C8';
-  const sA = warm ? C.red : '#7D8894';
-  const sB = warm ? C.beige : '#CBD1D6';
+  const wall = warm ? '#EEDFC4' : '#B9C1C8';
+  const wallD = warm ? '#D9C29C' : '#9AA4AE';
   const win = warm ? '#FFD98A' : '#8D99A5';
   const door = warm ? C.red : '#5F6B77';
+  const leaf = warm ? C.brown : '#8E989F';
+  const pot = warm ? '#B9774A' : '#7C8690';
+  const metal = warm ? INK : '#4B5662';
   const tq = q12(t);
-  const n = 8;
-  const sw = 840 / n;
   return (
-    <Boil t={t} seed={warm ? 'shopW' : 'shopC'}>
-      <Ink t={t} at={at} d="M60 1700 L1020 1700" w={10} />
-      <Ink t={t} at={at} dur={0.4} d="M150 1700 L150 820 L930 820 L930 1700" fill={wall} w={9} />
-      {tq >= at + 0.15 && (
-        <g>
-          {Array.from({length: n}, (_, i) => (
-            <rect key={i} x={120 + i * sw} y={AWN_Y} width={sw} height={110} fill={i % 2 ? sB : sA} />
-          ))}
-          <path d={scallops(120, 960, AWN_Y + 110, n)} fill={sA} stroke={INK} strokeWidth={6} strokeLinejoin="round" />
-          <rect x={120} y={AWN_Y} width={840} height={110} fill="none" stroke={INK} strokeWidth={8} />
-        </g>
-      )}
-      <Ink t={t} at={at + 0.1} d="M330 890 L750 890 L750 1000 L330 1000 Z" fill={warm ? C.red : '#6B7682'} w={8} />
+    <Boil t={t} seed={warm ? 'cafeW' : 'cafeC'}>
+      <Ink t={t} at={at} d="M40 1700 L1040 1700" w={10} />
+      {/* building + cornice */}
+      <Ink t={t} at={at} dur={0.4} d="M170 1700 L170 840 L910 840 L910 1700" fill={wall} w={9} />
+      <Ink t={t} at={at + 0.05} d="M140 790 L940 790 L940 845 L140 845 Z" fill={wallD} w={8} />
+      {tq >= at + 0.2 && Array.from({length: 16}, (_, i) => <rect key={i} x={160 + i * 48} y={846} width={22} height={16} fill={wallD} stroke={INK} strokeWidth={3} />)}
+      {/* a few bricks */}
+      {tq >= at + 0.3 && [[200, 1180], [250, 1210], [860, 1160], [820, 1190], [210, 1640], [860, 1620]].map(([x, y], i) => <rect key={i} x={x} y={y} width={46} height={20} rx={3} fill="none" stroke={wallD} strokeWidth={4} />)}
+      {/* fascia sign */}
+      <Ink t={t} at={at + 0.1} d="M270 880 L810 880 Q830 880 830 900 L830 970 Q830 990 810 990 L270 990 Q250 990 250 970 L250 900 Q250 880 270 880 Z" fill={warm ? C.red : '#6B7682'} w={8} />
       {!warm && tq >= at + 0.3 && (
-        <text x={540} y={968} fontFamily={AR} fontSize={66} fill="#D3D9DE" textAnchor="middle">
-          محل
+        <text x={540} y={960} fontFamily={AR} fontSize={64} fill="#D3D9DE" textAnchor="middle">
+          كافيه
         </text>
       )}
-      <Ink t={t} at={at + 0.25} d="M200 1230 L530 1230 L530 1560 L200 1560 Z" fill={win} w={10} />
-      <Ink t={t} at={at + 0.35} d="M365 1230 L365 1560 M200 1395 L530 1395" w={7} />
-      <Ink t={t} at={at + 0.3} d="M610 1700 L610 1220 L870 1220 L870 1700" fill={door} w={10} />
-      <Ink t={t} at={at + 0.4} d="M640 1260 L840 1260 L840 1450 L640 1450 Z" fill={win} w={7} />
-      {tq >= at + 0.45 && <circle cx={835} cy={1490} r={13} fill={warm ? cfg.gold : '#CBD1D6'} stroke={INK} strokeWidth={4} />}
+      {/* arched window with mullions */}
+      <Ink t={t} at={at + 0.2} d="M210 1570 L210 1260 A150 150 0 0 1 510 1260 L510 1570 Z" fill={win} w={10} />
+      <Ink t={t} at={at + 0.35} d="M360 1110 L360 1570 M210 1380 L510 1380 M360 1260 L254 1154 M360 1260 L466 1154" w={6} />
+      <Ink t={t} at={at + 0.3} d="M190 1570 L530 1570 L530 1592 L190 1592 Z" fill={wallD} w={6} />
+      {/* arched door, round glass with a cup decal */}
+      <Ink t={t} at={at + 0.25} d="M610 1700 L610 1300 A130 130 0 0 1 870 1300 L870 1700" fill={door} w={10} />
+      <Ink t={t} at={at + 0.4} d="M740 1260 A62 62 0 1 1 739.9 1260 Z" fill={win} w={7} />
+      {tq >= at + 0.45 && <path d="M712 1310 L768 1310 Q766 1350 740 1352 Q714 1350 712 1310 Z M766 1318 Q784 1318 780 1332 Q776 1342 764 1340" fill="none" stroke={warm ? C.red : '#5F6B77'} strokeWidth={6} strokeLinecap="round" />}
+      {tq >= at + 0.45 && <circle cx={845} cy={1520} r={12} fill={warm ? cfg.gold : '#CBD1D6'} stroke={INK} strokeWidth={4} />}
+      <Ink t={t} at={at + 0.35} d="M590 1688 L890 1688 L890 1706 L590 1706 Z" fill={wallD} w={5} />
+      {/* potted plants either side of the door */}
+      {[560, 920].map((x, i) => (
+        <g key={i}>
+          <Ink t={t} at={at + 0.4 + i * 0.05} d={`M${x - 34} 1700 L${x - 26} 1630 L${x + 26} 1630 L${x + 34} 1700 Z`} fill={pot} w={6} />
+          <Ink t={t} at={at + 0.45 + i * 0.05} d={`M${x} 1630 C ${x - 70} 1620 ${x - 60} 1520 ${x} 1510 C ${x + 60} 1520 ${x + 70} 1620 ${x} 1630 Z`} fill={leaf} w={6} />
+        </g>
+      ))}
+      {/* bistro table + chairs out front */}
+      <Ink t={t} at={at + 0.5} d="M270 1620 Q360 1600 450 1620 Q360 1640 270 1620 Z M360 1628 L360 1700 M320 1700 L400 1700" fill={warm ? '#F4EEE3' : '#C9D0D6'} w={6} />
+      <Ink t={t} at={at + 0.55} d="M230 1700 L230 1600 Q230 1580 250 1580 M230 1650 L280 1650 L280 1700 M490 1700 L490 1600 Q490 1580 470 1580 M490 1650 L440 1650 L440 1700" w={6} color={metal} />
     </Boil>
+  );
+};
+
+/** small shopfronts for «يا أصحاب المحلات»: salon, restaurant, café side by side */
+const MiniShop: React.FC<{t: number; at: number; x: number; kind: 'cafe' | 'rest' | 'salon'}> = ({t, at, x, kind}) => {
+  const tq = q12(t);
+  if (tq < at) return null;
+  const top = kind === 'rest' ? 1000 : kind === 'cafe' ? 1080 : 1110;
+  const wall = kind === 'rest' ? '#EEDFC4' : kind === 'cafe' ? '#CFDCC6' : '#EBCFC6';
+  const w = 270;
+  const L = x - w / 2, R = x + w / 2;
+  const k = tq < at + 1 / 12 ? 1.08 : 1;
+  return (
+    <g transform={`translate(${x} 1700) scale(${k}) translate(${-x} -1700)`}>
+      <rect x={L} y={top} width={w} height={1700 - top} fill={wall} stroke={INK} strokeWidth={8} />
+      <rect x={L - 12} y={top - 26} width={w + 24} height={30} fill={kind === 'salon' ? C.brown : C.red} stroke={INK} strokeWidth={6} />
+      {kind === 'cafe' && (
+        <g>
+          {Array.from({length: 5}, (_, i) => <rect key={i} x={L - 10 + i * ((w + 20) / 5)} y={top + 70} width={(w + 20) / 5} height={60} fill={i % 2 ? C.beige : C.red} />)}
+          <path d={scallops(L - 10, R + 10, top + 130, 5)} fill={C.red} stroke={INK} strokeWidth={5} />
+          <rect x={L - 10} y={top + 70} width={w + 20} height={60} fill="none" stroke={INK} strokeWidth={6} />
+          <g transform={`translate(${x} ${top + 30}) scale(0.32)`}><Cup t={t} at={-2} /></g>
+          <rect x={L + 30} y={top + 190} width={110} height={150} fill="#FFD98A" stroke={INK} strokeWidth={6} />
+          <rect x={L + 160} y={top + 190} width={80} height={1700 - top - 190} fill={C.red} stroke={INK} strokeWidth={6} />
+        </g>
+      )}
+      {kind === 'rest' && (
+        <g>
+          <path d={`M${L - 16} ${top + 150} L${R + 16} ${top + 150} L${R - 6} ${top + 200} L${L + 6} ${top + 200} Z`} fill={C.red} stroke={INK} strokeWidth={6} strokeLinejoin="round" />
+          <g transform={`translate(${x} ${top + 75}) scale(0.4)`}><Plate t={t} at={-2} /></g>
+          <rect x={L + 24} y={top + 240} width={w - 48} height={230} fill="#FFD98A" stroke={INK} strokeWidth={6} />
+          <path d={`M${x - 60} ${top + 440} L${x + 60} ${top + 440} M${x} ${top + 440} L${x} ${top + 470} M${x - 90} ${top + 400} L${x - 90} ${top + 470} M${x + 90} ${top + 400} L${x + 90} ${top + 470}`} stroke={INK} strokeWidth={6} strokeLinecap="round" />
+          <rect x={x - 45} y={top + 500} width={90} height={1700 - top - 500} fill={C.red} stroke={INK} strokeWidth={6} />
+        </g>
+      )}
+      {kind === 'salon' && (
+        <g>
+          <g transform={`translate(${x} ${top + 70}) scale(0.38)`}><Scissors t={t} at={-2} /></g>
+          <circle cx={x - 30} cy={top + 260} r={70} fill="#E3EEF5" stroke={INK} strokeWidth={6} />
+          <path d={`M${x - 60} ${top + 230} L${x - 20} ${top + 210}`} stroke="#fff" strokeWidth={8} strokeLinecap="round" />
+          <rect x={R - 50} y={top + 170} width={26} height={150} rx={12} fill={C.beige} stroke={INK} strokeWidth={5} />
+          {[0, 1, 2, 3].map((i) => <path key={i} d={`M${R - 50} ${top + 190 + i * 32} L${R - 24} ${top + 176 + i * 32}`} stroke={C.red} strokeWidth={8} />)}
+          <rect x={L + 30} y={top + 380} width={90} height={1700 - top - 380} fill={C.brown} stroke={INK} strokeWidth={6} />
+        </g>
+      )}
+      {/* their own little light string */}
+      {tq >= at + 0.2 && Array.from({length: 6}, (_, i) => {
+        const u = i / 5;
+        const on = Math.floor(tq * 4 + i + x) % 3 !== 0;
+        return <circle key={i} cx={L + u * w} cy={top + 14 + 30 * u * (1 - u) * 4} r={9} fill={on ? '#FFE3A1' : cfg.gold} stroke={INK} strokeWidth={3} />;
+      })}
+    </g>
   );
 };
 const Bulbs: React.FC<{t: number; at: number}> = ({t, at}) => {
@@ -463,11 +529,11 @@ const Bulbs: React.FC<{t: number; at: number}> = ({t, at}) => {
   if (tq < at) return null;
   return (
     <g>
-      <Ink t={t} at={at} dur={0.3} d={`M120 ${AWN_Y + 150} Q540 ${AWN_Y + 270} 960 ${AWN_Y + 150}`} w={5} />
+      <Ink t={t} at={at} dur={0.3} d={`M140 ${LIGHT_Y} Q540 ${LIGHT_Y + 140} 940 ${LIGHT_Y}`} w={5} />
       {Array.from({length: 13}, (_, i) => {
         const u = i / 12;
-        const x = 120 + u * 840;
-        const y = AWN_Y + 150 + 240 * u * (1 - u) * 0.5 * 2 * 0.5 * 2;
+        const x = 140 + u * 800;
+        const y = LIGHT_Y + 140 * u * (1 - u);
         if (tq < at + 0.15 + i * 0.02) return null;
         const on = Math.floor(tq * 4 + i) % 3 !== 0;
         return (
@@ -576,12 +642,25 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
           </g>
         )}
         {t >= WARM_AT && t < BRAND_AT && (
-          // ولا يهمكم يا أصحاب المحلات! — the same shop, now warm; the lights come on
-          <g>
-            <ShopInk t={t} at={WARM_AT} warm />
-            <Bulbs t={t} at={WIN(9)[0] + 0.1} />
-            <Sparkles t={t} at={WIN(9)[0] + 0.5} />
-          </g>
+          // ولا يهمكم — the same café, now warm, lights on; «يا أصحاب المحلات!» — a street of shops lights up
+          (() => {
+            const street = wordAt(9, 3) - 0.1;
+            return t < street ? (
+              <g>
+                <ShopInk t={t} at={WARM_AT} warm />
+                <Bulbs t={t} at={WIN(9)[0] + 0.1} />
+                <Sparkles t={t} at={WIN(9)[0] + 0.3} />
+              </g>
+            ) : (
+              <g>
+                <Ink t={t} at={street - 1} d="M20 1700 L1060 1700" w={10} />
+                <MiniShop t={t} at={street} x={840} kind="cafe" />
+                <MiniShop t={t} at={street + 0.08} x={540} kind="rest" />
+                <MiniShop t={t} at={street + 0.16} x={240} kind="salon" />
+                <Sparkles t={t} at={street + 0.2} />
+              </g>
+            );
+          })()
         )}
         {t >= BRAND_END && t < s[0] && (
           // نقدم لكم السيزونال ثيمينق… يعني الزينة الموسمية — a season wheel turning in 90° steps
@@ -654,17 +733,17 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
             return (
               <g>
                 <ShopInk t={t} at={A - 1} warm />
-                {tq >= A && <image href={staticFile('brand/wordmark-beige.png')} x={540 - 190} y={945 - 55} width={380} height={110} />}
+                {tq >= A && <image href={staticFile('brand/wordmark-beige.png')} x={540 - 170} y={935 - 50} width={340} height={100} />}
                 <Bunting t={t} at={A + 0.05} y={760} colors={['#1E7A46', C.beige, cfg.gold, C.brown]} />
                 <Bulbs t={t} at={A + 0.1} />
-                {[{x: 230, l: 70}, {x: 540, l: 130}, {x: 850, l: 70}].map((ln, k) => (
-                  <g key={k} transform={`translate(${ln.x} ${AWN_Y + 110}) rotate(${Math.sin(tq * 2.4 + k) * 5})`}>
+                {[{x: 360, l: 60}, {x: 560, l: 150}, {x: 740, l: 90}].map((ln, k) => (
+                  <g key={k} transform={`translate(${ln.x} ${LIGHT_Y + 60}) rotate(${Math.sin(tq * 2.4 + k) * 5})`}>
                     <Ink t={t} at={A + 0.2 + k * 0.05} d={`M0 0 L0 ${ln.l}`} w={5} />
                     <g transform={`translate(0 ${ln.l + 65}) scale(0.55)`}><Lantern t={t} at={A + 0.25 + k * 0.05} /></g>
                   </g>
                 ))}
-                <g transform="translate(560 1270) scale(0.75)"><Balloon t={t} at={A + 0.4} c={C.brown} /></g>
-                <g transform="translate(910 1250) scale(0.75)"><Balloon t={t} at={A + 0.45} c={cfg.gold} /></g>
+                <g transform="translate(575 1400) scale(0.7)"><Balloon t={t} at={A + 0.4} c={C.brown} /></g>
+                <g transform="translate(915 1380) scale(0.7)"><Balloon t={t} at={A + 0.45} c={cfg.gold} /></g>
                 <g transform="translate(140 700) scale(0.6)"><Crescent t={t} at={A + 0.5} /></g>
                 <g transform="translate(940 700) scale(0.5)"><Star t={t} at={A + 0.55} /></g>
                 <Sparkles t={t} at={A + 0.3} n={12} />
