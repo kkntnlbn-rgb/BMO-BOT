@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "studio": "remotion studio",
-    "render": "remotion render Meraki out/Meraki-23s.mp4 --concurrency=4",
+    "render": "remotion render Meraki out/Meraki-26s.mp4 --concurrency=4",
     "still": "remotion still Meraki out/still.png"
   },
   "dependencies": {

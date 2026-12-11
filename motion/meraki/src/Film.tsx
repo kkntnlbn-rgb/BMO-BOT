@@ -15,8 +15,8 @@ export const W = 1080;
 export const H = 1920;
 export const FPS = 30;
 /** story clock = real clock (the voice keeps its natural pace; only the long pauses are tightened) */
-export const F = 1;
-export const DURATION = 23.0;
+export const F = 1.3 / 1.15; // story clock was built on the 1.3× voice; the voice is now 1.15× (slower), every scene stretches by F
+export const DURATION = Math.round(23.0 * F * 10) / 10;
 const sec = (s: number) => Math.round(s * FPS);
 const useT = () => useCurrentFrame() / useVideoConfig().fps;
 /** story clock (scene timings below are written on it) */
@@ -727,13 +727,14 @@ export const Film: React.FC<Panel> = (props) => {
   return (
     <AbsoluteFill style={{background: C.paper}}>
       <StoryFrom offset={SHIFT} />
-      <Wipe at={WARM_AT + 0.25} color={C.brown} />
-      <Wipe at={END_AT} color={C.red} />
+      <Wipe at={(WARM_AT + 0.25) * F} color={C.brown} />
+      <Wipe at={END_AT * F} color={C.red} />
 
       <Audio src={staticFile('media/vo.wav')} volume={cfg.voVolume} />
       {/* a very soft click on every caption row */}
       {cfg.clickOn &&
         rowTimes()
+          .map((x) => x * F)
           .filter((x) => x >= 0 && x < DURATION - 0.3)
           .map((x, i) => (
             <Sequence key={i} from={sec(x)} durationInFrames={sec(0.3)}>
