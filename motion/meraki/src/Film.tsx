@@ -239,9 +239,17 @@ const Seal: React.FC<{t: number; at: number; size: number; color?: 'red' | 'beig
 const SHOTS: [number, number, string, number][] = [
   [1.45, 0.8, 'react1', 0.4], // وين تروحون؟ — the thinking reaction (muted)
   [6.5, 1.82, 'react2', 0.2], // أكيد بتقولون: «خلنا نروح مكان ثاني!» — the wide-eyed reaction (muted)
-  [17.5, 1.1, 'brand', 0.3], // نزيّن ونجهّز مساحتكم — Meraki's own work: the blue «عزنا بكرمنا» board
-  [18.6, 1.35, 'brand', 8.6], // بأجواء احتفالية — coffee poured at the board
 ];
+/** Meraki's own work, cut on the words of «نزيّن ونجهّز مساحتكم بأجواء احتفالية…» (story clock) */
+const workShots = (): [number, number, string, number][] => {
+  const s0 = WIN(15)[0] - 0.06, d = (END_AT - s0) / 3; // three equal cuts so each piece reads
+  const w = [s0, s0 + d, s0 + 2 * d];
+  return [
+    [w[0], w[1] - w[0], 'work-candles', 0.2], // the candle centrepiece
+    [w[1], w[2] - w[1], 'work-wood', 0.1], // the firewood corner
+    [w[2], END_AT - w[2], 'work-board', 0.0], // coffee poured at the «عزنا بكرمنا» board
+  ];
+};
 /** season moments that cut to real footage: «شتوية» → the blanket photo, «يوم وطني» → the national-day clip until the word ends */
 const seasonShots = (): [number, number, string, number][] => {
   const s = seasonAt();
@@ -255,7 +263,7 @@ const seasonPhotos = (): [number, number, string, string][] => {
   const s = seasonAt();
   return [[s[0], s[1] - s[0], 'winter', '45% 35%'], [s[1], s[2] - s[1], 'ramadan', '62% 45%']];
 };
-const allShots = () => [...SHOTS, ...seasonShots()];
+const allShots = () => [...SHOTS, ...seasonShots(), ...workShots()];
 const inCard = (t: number) => allShots().some(([a, l]) => t >= a && t < a + l) || seasonPhotos().some(([a, l]) => t >= a && t < a + l);
 const inBrand = (t: number) => t >= BRAND_AT && t < BRAND_END;
 /** paper: normal → cold grey-blue on «the plain shop» → warm after the pause */
