@@ -245,14 +245,18 @@ const SHOTS: [number, number, string, number][] = [
 /** season moments that cut to real footage: «شتوية» → the blanket photo, «يوم وطني» → the national-day clip until the word ends */
 const seasonShots = (): [number, number, string, number][] => {
   const s = seasonAt();
-  return [[s[3], WARM_DONE() - s[3], 'national', 6.0]]; // exactly until «يوم وطني…» ends
+  return [
+    [s[2], s[3] - s[2], 'eid', 0.3], // «عيد» → the dancing boy
+    [s[3], WARM_DONE() - s[3], 'national', 6.0], // exactly until «يوم وطني…» ends
+  ];
 };
-const winterPhoto = (): [number, number] => {
+/** photos with a slow push-in: «شتوية» → blanket, «رمضان» → the lantern */
+const seasonPhotos = (): [number, number, string, string][] => {
   const s = seasonAt();
-  return [s[0], s[1] - s[0]];
+  return [[s[0], s[1] - s[0], 'winter', '45% 35%'], [s[1], s[2] - s[1], 'ramadan', '62% 45%']];
 };
 const allShots = () => [...SHOTS, ...seasonShots()];
-const inCard = (t: number) => allShots().some(([a, l]) => t >= a && t < a + l) || (t >= winterPhoto()[0] && t < winterPhoto()[0] + winterPhoto()[1]);
+const inCard = (t: number) => allShots().some(([a, l]) => t >= a && t < a + l) || seasonPhotos().some(([a, l]) => t >= a && t < a + l);
 const inBrand = (t: number) => t >= BRAND_AT && t < BRAND_END;
 /** paper: normal → cold grey-blue on «the plain shop» → warm after the pause */
 const paperAt = (t: number) => interpolateColors(t, [3.5, 3.9, WARM_AT, WARM_AT + 0.5], [C.paper, cfg.cold, cfg.cold, cfg.warm]);
@@ -271,16 +275,15 @@ const Story: React.FC = () => {
           {allShots().map(([a, l, s2, f], i) => (
             <Clip key={i} src={s2} at={a} len={l} from={f} bw={s2 === 'react1'} />
           ))}
-          {(() => {
-            const [a, l] = winterPhoto();
+          {seasonPhotos().map(([a, l, src, o]) => {
             if (t < a || t >= a + l) return null;
             const k = (t - a) / l;
             return (
-              <AbsoluteFill>
-                <Img src={staticFile('photos/winter.jpg')} style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${1.04 + k * 0.08})`, transformOrigin: '45% 35%'}} />
+              <AbsoluteFill key={src}>
+                <Img src={staticFile(`photos/${src}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${1.04 + k * 0.08})`, transformOrigin: o}} />
               </AbsoluteFill>
             );
-          })()}
+          })}
         </Card>
       )}
       {!card && !brand && !end && <DrawScenes t={t} />}
