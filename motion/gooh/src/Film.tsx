@@ -4,28 +4,53 @@ import {loadFont} from '@remotion/fonts';
 import {Arrow, Burger, Clock, FILL, G, INK, Ink, Kind, Person, Shawarma, Sparkle, Store, Tacos, q12} from './Drawings';
 
 /* ───────── Gooh — «العشاء الطويل»: paper & ink, Meraki / Mouge layout, Gooh colours ───────── */
-const AR = 'Alexandria';
-loadFont({family: AR, url: staticFile('fonts/Alexandria-Medium.ttf'), weight: '500'});
-loadFont({family: AR, url: staticFile('fonts/Alexandria-Bold.ttf'), weight: '700'});
-loadFont({family: AR, url: staticFile('fonts/Alexandria-Black.ttf'), weight: '900'});
+const AR = 'Panorama Naskh';
+const UI = 'Alexandria'; // only inside the app mock-up (app UI font)
+loadFont({family: AR, url: staticFile('fonts/PanoramaNaskh-Regular.otf')});
+loadFont({family: UI, url: staticFile('fonts/Alexandria-Medium.ttf'), weight: '500'});
+loadFont({family: UI, url: staticFile('fonts/Alexandria-Bold.ttf'), weight: '700'});
+loadFont({family: UI, url: staticFile('fonts/Alexandria-Black.ttf'), weight: '900'});
 
 export const W = 1080;
 export const H = 1920;
 export const FPS = 30;
-export const DURATION = 43.4;
+export const DURATION = 40.4;
 const sec = (s: number) => Math.round(s * FPS);
 const ease = Easing.bezier(0.25, 1, 0.5, 1);
 const inOut = Easing.bezier(0.65, 0, 0.35, 1);
 const back = Easing.bezier(0.34, 1.5, 0.64, 1);
 const p = (t: number, a: number, d: number, e = ease) => interpolate(t, [a, a + d], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: e});
-const PAPER = '#F2EEE6';
+const PAPER = '#E3DDCD';
 
 /* ───────── story clock (seconds) ───────── */
 const S = {
-  title: 0, kid: 2.0, group: 4.6, shaw: 6.8, burg: 9.8, taco: 12.8, place: 15.8, crowd: 16.9, time: 19.4, belly: 22.0, enough: 24.6,
-  brand: 25.8, app: 28.2, vote: 33.0, deal: 36.6, end: 39.4,
+  title: 0, kid: 2.4, group: 4.26, shaw: 7.0, burg: 9.8, taco: 12.2, place: 15.0, crowd: 16.1, time: 18.2, belly: 21.0, enough: 23.4,
+  brand: 24.9, app: 26.6, vote: 30.3, deal: 33.6, end: 36.1,
 };
-const HITS = [8.4, 11.4, 14.4, 17.6];
+const HITS = [8.35, 11.0, 13.45, 16.75];
+
+/* ───────── voice-over: the take is cut at its pauses and laid on the story clock ───────── */
+// [start in vo.wav, end in vo.wav, where it lands in the film]
+const SEGS: [number, number, number][] = [
+  [0.0, 2.2, 0.52], [2.5, 4.8, 4.26], [4.9, 5.75, 7.1], [5.8, 7.2, 8.3], [7.25, 8.0, 9.9], [8.0, 8.95, 11.0],
+  [9.0, 9.95, 12.3], [9.95, 11.35, 13.5], [11.4, 12.6, 15.1], [12.6, 13.8, 16.9], [13.85, 15.95, 18.2], [16.0, 17.85, 21.1],
+  [18.7, 19.7, 23.6], [19.75, 20.8, 25.2], [20.8, 24.0, 26.8], [24.0, 26.82, 30.5], [26.82, 28.8, 33.8], [28.8, 31.0, 36.5],
+];
+// words of the take with their start time in vo.wav (ElevenLabs alignment)
+const VOW: [string, number][] = [
+  ['العشاء', 0.081], ['الطويل..', 0.961], ['لما', 2.641], ['القروب', 2.881], ['يقرر', 3.281], ['وش', 3.681], ['يتعشى', 3.881],
+  ['شاورما؟', 5.009], ['أكلناه', 6.097], ['أمس', 6.481], ['برقر؟', 7.361], ['دسم', 8.289], ['مكسيكي؟', 9.121], ['بعيد', 10.561],
+  ['المكان', 11.521], ['الجديد؟', 11.921], ['أكيد', 12.721], ['زحمة', 13.121], ['والوقت', 14.113], ['قاعد', 14.641], ['يمر..', 15.041],
+  ['وللحين', 16.207], ['ما', 16.641], ['حددتوا', 16.841], ['المطعم..', 17.241], ['بس', 18.849], ['خلاص!', 18.961],
+  ['افتح', 19.841], ['قووه', 20.241], ['يطلع', 20.881], ['لك', 21.201], ['وش', 21.361], ['حولك،', 21.521], ['وش', 22.081], ['الأشهر،', 22.241],
+  ['وتقييمات', 22.881], ['الناس', 23.481], ['تسوي', 24.081], ['تصويت', 24.481], ['بالتطبيق،', 24.881], ['وتخلصون', 25.521], ['الموضوع..', 26.161],
+  ['وتطلعون', 26.881], ['قبل', 27.521], ['لا', 27.801], ['يطلع', 27.921], ['الصبح', 28.241], ['قووه..', 29.171], ['بدال', 29.601], ['حيرة', 29.921], ['وين', 30.241], ['نروح', 30.401],
+];
+const film = (v: number) => {
+  const sg = SEGS.find(([a, b]) => v >= a && v < b) ?? SEGS[SEGS.length - 1];
+  return sg[2] + v - sg[0];
+};
+const row = (from: number, to: number) => VOW.filter(([, v]) => v >= from && v < to).map(([w, v]): [string, number] => [w, film(v)]);
 
 /* ───────── paper ground ───────── */
 const Paper: React.FC<{color: string}> = ({color}) => (
@@ -58,45 +83,41 @@ const isDark = (t: number) => t < S.kid || (t >= S.brand && t < S.app) || t >= S
 const Chrome: React.FC<{light: boolean}> = ({light}) => (
   <>
     <Img src={staticFile(`brand/mark-${light ? 'white' : 'blue'}.png`)} style={{position: 'absolute', right: 70, top: 72, width: 96}} />
-    <div dir="rtl" style={{position: 'absolute', left: 66, top: 100, fontFamily: AR, fontWeight: 500, fontSize: 34, color: light ? '#FFFFFF' : INK, opacity: 0.8}}>
+    <div dir="rtl" style={{position: 'absolute', left: 66, top: 100, fontFamily: AR, fontSize: 40, color: light ? '#FFFFFF' : INK, opacity: 0.85}}>
       حيرة كل ليلة
     </div>
   </>
 );
 
-/* ───────── captions: small context line + big line, words ease up one by one ───────── */
-type Row = {x: string; at: number; big?: boolean; huge?: boolean};
+/* ───────── captions (Meraki / Mouge): Panorama Naskh, small context line + big line, each word lands on the voice ───────── */
+type Row = {ws: [string, number][]; big?: boolean; huge?: boolean};
 type Cap = {a: number; b: number; rows: Row[]; hl?: string[]; center?: boolean; y?: number};
 const CAPS: Cap[] = [
-  {a: S.title, b: S.kid, rows: [{x: 'العشاء الطويل..', at: 0.35, huge: true}], center: true, hl: ['الطويل..']},
-  {a: S.kid, b: S.group, rows: [{x: 'العشاء الطويل..', at: S.kid - 1, big: true}], hl: ['الطويل..']},
-  {a: S.group, b: S.shaw, rows: [{x: 'لما القروب', at: 4.7}, {x: 'يقرر وش يتعشى', at: 5.1, big: true}], hl: ['يتعشى']},
-  {a: S.shaw, b: S.burg, rows: [{x: 'شاورما؟', at: 6.9}, {x: 'أكلناه أمس', at: 8.5, big: true}], hl: ['أمس']},
-  {a: S.burg, b: S.taco, rows: [{x: 'برقر؟', at: 9.9}, {x: 'دسم', at: 11.5, big: true}], hl: ['دسم']},
-  {a: S.taco, b: S.place, rows: [{x: 'مكسيكي؟', at: 12.9}, {x: 'بعيد', at: 14.5, big: true}], hl: ['بعيد']},
-  {a: S.place, b: S.time, rows: [{x: 'المكان الجديد؟', at: 15.9}]},
-  {a: S.time, b: S.belly, rows: [{x: 'والوقت', at: 19.5}, {x: 'قاعد يمر..', at: 19.9, big: true}], hl: ['يمر..']},
-  {a: S.belly, b: S.enough, rows: [{x: 'وللحين', at: 22.1}, {x: 'ما حددتوا المطعم..', at: 22.5, big: true}], hl: ['المطعم..']},
-  {a: S.enough, b: S.brand, rows: [{x: 'بس خلاص', at: S.enough, huge: true}], center: true, hl: ['خلاص']},
-  {a: S.brand, b: S.app, rows: [{x: 'افتح قووه', at: 25.9, big: true}], center: true, y: 560, hl: ['قووه']},
-  {a: S.app, b: S.vote, rows: [{x: 'يطلع لك وش حولك،', at: 28.3}, {x: 'وش الأشهر،', at: 29.4, big: true}, {x: 'وتقييمات الناس', at: 30.6, big: true}], hl: ['الأشهر،', 'وتقييمات']},
-  {a: S.vote, b: S.deal, rows: [{x: 'تسوي تصويت بالتطبيق', at: 33.1}, {x: 'وتخلصون الموضوع..', at: 34.6, big: true}], hl: ['تصويت']},
-  {a: S.deal, b: S.end, rows: [{x: 'وتطلعون', at: 36.7}, {x: 'قبل لا يطلع الصبح', at: 37.1, big: true}], hl: ['الصبح']},
+  {a: S.title, b: S.kid, rows: [{ws: row(0, 2.2), huge: true}], center: true, hl: ['الطويل..']},
+  {a: S.kid, b: S.group, rows: [{ws: row(0, 2.2), big: true}], hl: ['الطويل..']},
+  {a: S.group, b: S.shaw, rows: [{ws: row(2.5, 3.2)}, {ws: row(3.2, 4.8), big: true}], hl: ['يتعشى']},
+  {a: S.shaw, b: S.burg, rows: [{ws: row(4.9, 5.75)}, {ws: row(5.8, 7.2), big: true}], hl: ['أمس']},
+  {a: S.burg, b: S.taco, rows: [{ws: row(7.25, 8.0)}, {ws: row(8.0, 8.95), big: true}], hl: ['دسم']},
+  {a: S.taco, b: S.place, rows: [{ws: row(9.0, 9.95)}, {ws: row(9.95, 11.35), big: true}], hl: ['بعيد']},
+  {a: S.place, b: S.time, rows: [{ws: row(11.4, 12.6)}]},
+  {a: S.time, b: S.belly, rows: [{ws: row(13.85, 14.6)}, {ws: row(14.6, 15.95), big: true}], hl: ['يمر..']},
+  {a: S.belly, b: S.enough, rows: [{ws: row(16.0, 16.6)}, {ws: row(16.6, 17.85), big: true}], hl: ['المطعم..']},
+  {a: S.enough, b: S.brand, rows: [{ws: row(18.7, 19.7), huge: true}], center: true, hl: ['خلاص!']},
+  {a: S.brand, b: S.app, rows: [{ws: row(19.75, 20.8), big: true}], center: true, y: 560, hl: ['قووه']},
+  {a: S.app, b: S.vote, rows: [{ws: row(20.8, 22.05)}, {ws: row(22.05, 22.85), big: true}, {ws: row(22.85, 24.0), big: true}], hl: ['الأشهر،', 'وتقييمات']},
+  {a: S.vote, b: S.deal, rows: [{ws: row(24.0, 25.5)}, {ws: row(25.5, 26.82), big: true}], hl: ['تصويت']},
+  {a: S.deal, b: S.end, rows: [{ws: row(26.82, 27.5)}, {ws: row(27.5, 28.8), big: true}], hl: ['الصبح']},
 ];
 const CapRow: React.FC<{t: number; r: Row; hl: string[]; light: boolean; center?: boolean}> = ({t, r, hl, light, center}) => {
-  const ws = r.x.split(' ');
-  const size = r.huge ? 150 : r.big ? 104 : 60;
+  const size = r.huge ? 170 : r.big ? 112 : 74;
+  const bold = r.big || r.huge;
   return (
-    <div dir="rtl" style={{display: 'flex', flexWrap: 'wrap', justifyContent: center ? 'center' : 'flex-start', columnGap: size * 0.26, fontFamily: AR, fontWeight: r.big || r.huge ? 900 : 500, fontSize: size, lineHeight: 1.35, color: light ? '#FFFFFF' : INK}}>
-      {ws.map((w, i) => {
-        const k = p(t, r.at + i * 0.07, 0.42, Easing.bezier(0.16, 1, 0.3, 1));
-        const on = hl.includes(w);
-        return (
-          <span key={i} style={{display: 'inline-block', opacity: k, transform: `translateY(${(1 - k) * 40}px)`, filter: k < 1 ? `blur(${(1 - k) * 8}px)` : undefined, color: on ? (light ? G.lime : G.orange) : undefined}}>
-            {w}
-          </span>
-        );
-      })}
+    <div dir="rtl" style={{display: 'flex', flexWrap: 'wrap', justifyContent: center ? 'center' : 'flex-start', columnGap: size * 0.24, fontFamily: AR, fontSize: size, lineHeight: 1.25, color: light ? '#FFFFFF' : INK, whiteSpace: 'nowrap'}}>
+      {r.ws.map(([w, at], i) => (
+        <span key={i} style={{display: 'inline-block', opacity: t >= at - 0.04 ? 1 : 0, WebkitTextStroke: bold ? `${size * 0.024}px currentColor` : undefined, color: hl.includes(w) ? (light ? G.lime : G.orange) : undefined}}>
+          {w}
+        </span>
+      ))}
     </div>
   );
 };
@@ -104,7 +125,8 @@ const Captions: React.FC<{t: number}> = ({t}) => {
   const c = CAPS.find((x) => t >= x.a && t < x.b);
   if (!c) return null;
   const light = isDark(t);
-  const punch = c.center && c.rows[0].huge && c.a === S.enough ? 1 + 0.25 * (1 - p(t, S.enough, 0.25, back)) : 1;
+  const first = c.rows[0].ws[0]?.[1] ?? c.a;
+  const punch = c.a === S.enough ? 1 + 0.2 * (1 - p(t, first, 0.22, back)) : 1;
   if (c.center)
     return (
       <div style={{position: 'absolute', left: 40, right: 40, top: c.y ?? 0, bottom: c.y ? undefined : 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', transform: `scale(${punch})`}}>
@@ -114,7 +136,7 @@ const Captions: React.FC<{t: number}> = ({t}) => {
       </div>
     );
   return (
-    <div style={{position: 'absolute', right: 70, left: 40, top: 250, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4}}>
+    <div style={{position: 'absolute', right: 52, left: 40, top: 214, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6}}>
       {c.rows.map((r, i) => (
         <CapRow key={i} t={t} r={r} hl={c.hl ?? []} light={light} />
       ))}
@@ -128,6 +150,7 @@ const Card: React.FC<{t: number; at: number; y: number; h: number; children: Rea
   return (
     <div style={{position: 'absolute', left: 60, top: y, width: 960, height: h, borderRadius: 34, overflow: 'hidden', background: INK, border: `7px solid ${INK}`, boxShadow: '0 24px 50px rgba(28,31,69,.25)', transform: `translateY(${(1 - k) * 120}px) scale(${0.94 + 0.06 * k})`, opacity: Math.min(1, k * 3)}}>
       {children}
+      <div style={{position: 'absolute', inset: 0, pointerEvents: 'none', opacity: 0.35, mixBlendMode: 'multiply', backgroundImage: 'repeating-linear-gradient(0deg, rgba(20,8,6,.16) 0px, rgba(20,8,6,.16) 1.2px, transparent 1.2px, transparent 7px), repeating-linear-gradient(90deg, rgba(20,8,6,.14) 0px, rgba(20,8,6,.14) 1.2px, transparent 1.2px, transparent 7px)'}} />
     </div>
   );
 };
@@ -171,7 +194,7 @@ const GroupScene: React.FC<{t: number}> = ({t}) => {
         return (
           <g key={i} transform={`translate(${f.x + (i < 2 ? 30 : -30)} ${y}) scale(${pop}) rotate(${(i % 2 ? 1 : -1) * 6})`}>
             <path d="M-62 -54 L62 -54 Q82 -54 82 -34 L82 30 Q82 50 62 50 L10 50 L-10 80 L-14 50 L-62 50 Q-82 50 -82 30 L-82 -34 Q-82 -54 -62 -54 Z" fill={i % 2 ? G.lime : '#FFFFFF'} stroke={INK} strokeWidth={6} strokeLinejoin="round" />
-            <text x={0} y={30} textAnchor="middle" fontFamily={AR} fontWeight={900} fontSize={84} fill={INK}>
+            <text x={0} y={30} textAnchor="middle" fontFamily={AR} fontWeight={400} style={{paintOrder: 'stroke'}} strokeWidth={3} stroke={INK} fontSize={84} fill={INK}>
               ؟
             </text>
           </g>
@@ -209,7 +232,7 @@ const FoodScene: React.FC<{t: number}> = ({t}) => {
             <g transform="translate(0 -50) scale(1.05)" style={{filter: dead ? 'grayscale(.75) brightness(.95)' : undefined}}>
               <f.Draw t={t} at={S.shaw + 0.15 + i * 0.12} />
             </g>
-            <text x={0} y={320} textAnchor="middle" fontFamily={AR} fontWeight={900} fontSize={76} fill={dead ? '#8A8CA3' : INK}>
+            <text x={0} y={320} textAnchor="middle" fontFamily={AR} fontWeight={400} style={{paintOrder: 'stroke'}} strokeWidth={3} stroke={dead ? '#8A8CA3' : INK} fontSize={76} fill={dead ? '#8A8CA3' : INK}>
               {f.name}
             </text>
             {dead && <path d="M-170 300 L170 296" stroke={G.orange} strokeWidth={12} strokeLinecap="round" />}
@@ -256,7 +279,7 @@ const PlaceScene: React.FC<{t: number}> = ({t}) => {
           {q12(t) >= S.place + 0.55 && (
             <>
               <path d="M-120 -44 L120 -44 L100 0 L120 44 L-120 44 L-100 0 Z" fill={G.lime} stroke={INK} strokeWidth={6} strokeLinejoin="round" />
-              <text x={0} y={22} textAnchor="middle" fontFamily={AR} fontWeight={900} fontSize={58} fill={INK}>
+              <text x={0} y={22} textAnchor="middle" fontFamily={AR} fontWeight={400} style={{paintOrder: 'stroke'}} strokeWidth={3} stroke={INK} fontSize={58} fill={INK}>
                 جديد
               </text>
             </>
@@ -279,7 +302,7 @@ const PlaceScene: React.FC<{t: number}> = ({t}) => {
       {stamp > 0 && (
         <g transform={`translate(540 980) rotate(-5) scale(${1.4 - 0.4 * stamp})`} opacity={Math.min(1, stamp * 2)}>
           <rect x={-330} y={-100} width={660} height={190} rx={18} fill={G.orange} stroke={INK} strokeWidth={8} />
-          <text x={0} y={42} textAnchor="middle" fontFamily={AR} fontWeight={900} fontSize={120} fill="#FFFFFF">
+          <text x={0} y={42} textAnchor="middle" fontFamily={AR} fontWeight={400} style={{paintOrder: 'stroke'}} strokeWidth={3} stroke="#FFFFFF" fontSize={120} fill="#FFFFFF" wordSpacing={30}>
             أكيد زحمة
           </text>
         </g>
@@ -300,11 +323,12 @@ const minsAt = (t: number) => {
   for (let i = 1; i < KEYS.length; i++) m = interpolate(t, [KEYS[i][0], KEYS[i][0] + 0.35], [m, KEYS[i][1]], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: inOut});
   return interpolate(t, [S.time + 0.5, S.belly - 0.3], [m, 30 * 60], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.5, 0, 0.3, 1)});
 };
+const ar = (x: string) => x.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]).replace('.', '٫');
 const label = (m: number) => {
   const rounded = Math.floor(m / 15) * 15;
   const hh = Math.floor(rounded / 60) % 24;
   const mm = rounded % 60;
-  return `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh >= 12 ? 'م' : 'ص'}`;
+  return ar(`${hh % 12 || 12}:${String(mm).padStart(2, '0')}`) + ` ${hh >= 12 ? 'م' : 'ص'}`;
 };
 const ClockLayer: React.FC<{t: number}> = ({t}) => {
   if (t < S.shaw || t >= S.belly || (t >= S.crowd && t < S.time)) return null;
@@ -334,11 +358,11 @@ const ClockLayer: React.FC<{t: number}> = ({t}) => {
           position: 'absolute',
           left: interpolate(big, [0, 1], [240, 0]),
           right: big > 0.5 ? 0 : undefined,
-          top: interpolate(big, [0, 1], [1728, 1450]),
+          top: interpolate(big, [0, 1], [1715, 1430]),
           textAlign: big > 0.5 ? 'center' : undefined,
           fontFamily: AR,
-          fontWeight: 900,
-          fontSize: interpolate(big, [0, 1], [62, 120]),
+          WebkitTextStroke: `2px ${INK}`,
+          fontSize: interpolate(big, [0, 1], [84, 150]),
           color: INK,
         }}
       >
@@ -398,7 +422,7 @@ const Chip: React.FC<{t: number; at: number; x: number; y: number; r: number; ic
   if (q12(t) < at) return null;
   const pop = q12(t) < at + 1 / 12 ? 1.2 : 1;
   return (
-    <div dir="rtl" style={{position: 'absolute', left: x, top: y, display: 'flex', alignItems: 'center', gap: 12, padding: '14px 28px 18px 24px', background: bg, border: `6px solid ${INK}`, borderRadius: 60, boxShadow: `8px 10px 0 ${INK}`, fontFamily: AR, fontWeight: 700, fontSize: 46, color: INK, transform: `rotate(${r}deg) scale(${pop})`}}>
+    <div dir="rtl" style={{position: 'absolute', left: x, top: y, display: 'flex', alignItems: 'center', gap: 12, padding: '14px 28px 18px 24px', background: bg, border: `6px solid ${INK}`, borderRadius: 60, boxShadow: `8px 10px 0 ${INK}`, fontFamily: AR, fontSize: 52, color: INK, WebkitTextStroke: `1.2px ${INK}`, transform: `rotate(${r}deg) scale(${pop})`}}>
       <IconSvg i={icon} />
       {text}
     </div>
@@ -417,9 +441,9 @@ const AppScene: React.FC<{t: number}> = ({t}) => {
         )}
         {shot && <Img src={staticFile('photos/popular.jpg')} style={{width: '100%', transform: `translateY(${-scroll * 120}px)`}} />}
       </Phone>
-      <Chip t={t} at={S.app + 0.35} x={40} y={860} r={-5} icon="pin" text="قريب منك" />
-      <Chip t={t} at={29.45} x={640} y={1140} r={5} icon="fire" text="الأشهر" bg={G.lime} />
-      <Chip t={t} at={30.65} x={50} y={1440} r={-3} icon="star" text="4.6 تقييمات" />
+      <Chip t={t} at={film(21.521)} x={40} y={860} r={-5} icon="pin" text="قريب منك" />
+      <Chip t={t} at={film(22.241)} x={640} y={1140} r={5} icon="fire" text="الأشهر" bg={G.lime} />
+      <Chip t={t} at={film(22.881)} x={50} y={1440} r={-3} icon="star" text="٤٫٦ تقييمات" />
     </>
   );
 };
@@ -431,20 +455,20 @@ const OPTS = [
   {name: 'Mama Noura', sub: 'Shawarma', rate: '4.2', img: 'mama'},
 ];
 const VOTES: {t: number; o: number; c: string; l: string}[] = [
-  {t: 33.6, o: 0, c: G.orange, l: 'ف'},
-  {t: 33.85, o: 1, c: G.blue, l: 'ن'},
-  {t: 34.1, o: 0, c: '#6DAF3A', l: 'س'},
-  {t: 34.35, o: 2, c: G.navy, l: 'ع'},
-  {t: 34.6, o: 0, c: '#E24A2C', l: 'م'},
-  {t: 34.85, o: 0, c: G.blue, l: 'ر'},
+  {t: 30.9, o: 0, c: G.orange, l: 'ف'},
+  {t: 31.1, o: 1, c: G.blue, l: 'ن'},
+  {t: 31.3, o: 0, c: '#6DAF3A', l: 'س'},
+  {t: 31.5, o: 2, c: G.navy, l: 'ع'},
+  {t: 31.75, o: 0, c: '#E24A2C', l: 'م'},
+  {t: 32.0, o: 0, c: G.blue, l: 'ر'},
 ];
-const WIN_AT = 35.3;
+const WIN_AT = 32.6;
 const VoteScene: React.FC<{t: number}> = ({t}) => {
   const tq = q12(t);
   const win = tq >= WIN_AT;
   return (
     <Phone t={t} at={S.vote}>
-      <div style={{position: 'absolute', inset: 0, background: '#F6F6FA', padding: '76px 22px 0', fontFamily: AR}}>
+      <div style={{position: 'absolute', inset: 0, background: '#F6F6FA', padding: '76px 22px 0', fontFamily: UI}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 14, background: G.navy, borderRadius: 26, padding: '18px 16px'}}>
           <div style={{background: G.lime, borderRadius: 16, padding: '14px 12px', fontWeight: 700, fontSize: 22, color: INK}}>Decide</div>
           <div style={{color: '#fff'}}>
@@ -496,14 +520,14 @@ const VoteScene: React.FC<{t: number}> = ({t}) => {
 
 /* ───────── end: the logo alone + «قووه بدال حيرة وين نروح» ───────── */
 const EndScene: React.FC<{t: number}> = ({t}) => {
-  const k = p(t, S.end + 0.9, 0.5, ease);
+  const k = p(t, film(30.401), 0.5, ease);
   const words = 'قووه بدال حيرة وين نروح'.split(' ');
   return (
     <>
       <Logo t={t} at={S.end + 0.1} w={760} y={700} />
-      <div dir="rtl" style={{position: 'absolute', left: 40, right: 40, top: 1060, display: 'flex', justifyContent: 'center', columnGap: 24, fontFamily: AR, fontWeight: 900, fontSize: 76, color: '#FFFFFF'}}>
+      <div dir="rtl" style={{position: 'absolute', left: 40, right: 40, top: 1050, display: 'flex', justifyContent: 'center', columnGap: 24, fontFamily: AR, fontSize: 96, color: '#FFFFFF', WebkitTextStroke: '2.2px currentColor'}}>
         {words.map((w, i) => {
-          const kk = p(t, S.end + 0.9 + i * 0.08, 0.45, Easing.bezier(0.16, 1, 0.3, 1));
+          const kk = t >= row(29.0, 31.0)[i][1] - 0.04 ? 1 : 0;
           return (
             <span key={i} style={{display: 'inline-block', opacity: kk, transform: `translateY(${(1 - kk) * 30}px)`, color: i === 0 ? G.lime : undefined}}>
               {w}
@@ -511,7 +535,7 @@ const EndScene: React.FC<{t: number}> = ({t}) => {
           );
         })}
       </div>
-      <div style={{position: 'absolute', left: 340, right: 340, top: 1210, height: 8, borderRadius: 4, background: G.lime, transform: `scaleX(${k})`}} />
+      <div style={{position: 'absolute', left: 340, right: 340, top: 1200, height: 8, borderRadius: 4, background: G.lime, transform: `scaleX(${k})`}} />
       <svg width={W} height={H} style={{position: 'absolute', inset: 0}}>
         <Sparkle t={t} at={S.end + 0.6} x={180} y={660} r={40} />
         <Sparkle t={t} at={S.end + 0.7} x={910} y={1000} r={28} c={G.orange} />
@@ -522,40 +546,50 @@ const EndScene: React.FC<{t: number}> = ({t}) => {
 };
 
 /* ───────── sound ───────── */
+const rowStarts = CAPS.flatMap((c) => c.rows.map((r) => r.ws[0]?.[1] ?? -1)).filter((x) => x > 0.6);
 const SFX: [number, string, number][] = [
   ...HITS.flatMap((h): [number, string, number][] => [
-    [h - 0.26, 'whoosh', 0.6],
-    [h, 'thunk', 0.9],
+    [h - 0.26, 'whoosh', 0.55],
+    [h, 'thunk', 0.85],
   ]),
   ...[S.shaw, S.burg, S.taco, S.place].flatMap((a): [number, string, number][] => [
-    [a + 0.05, 'tick', 0.5],
-    [a + 0.2, 'tick', 0.4],
+    [a + 0.05, 'tick', 0.45],
+    [a + 0.2, 'tick', 0.35],
   ]),
   ...(() => {
     const out: [number, string, number][] = [];
     let x = S.time + 0.5,
       d = 0.22;
     while (x < S.belly - 0.3) {
-      out.push([x, 'tick', 0.45]);
+      out.push([x, 'tick', 0.4]);
       x += d;
       d = Math.max(0.07, d * 0.9);
     }
     return out;
   })(),
-  [21.0, 'growl', 1.0],
-  [22.5, 'growl', 0.8],
-  [S.enough, 'thunk', 0.5],
-  [S.brand + 0.15, 'swoosh', 0.7],
-  [S.brand + 0.2, 'pop', 0.6],
-  [S.app + 0.35, 'pop', 0.5],
-  [29.45, 'pop', 0.5],
-  [30.65, 'pop', 0.5],
-  ...VOTES.map((v): [number, string, number] => [v.t, 'pop', 0.4]),
-  [WIN_AT, 'pop', 0.7],
-  [S.end + 0.05, 'swoosh', 0.7],
-  [S.end + 0.1, 'pop', 0.6],
-  ...[4.7, 5.1, 6.9, 9.9, 12.9, 15.9, 19.5, 22.1, 28.3, 33.1, 36.7].map((x): [number, string, number] => [x, 'click', 0.25]),
+  [20.35, 'growl', 1.0],
+  [22.95, 'growl', 0.7],
+  [S.brand + 0.15, 'swoosh', 0.6],
+  [S.brand + 0.2, 'pop', 0.5],
+  [film(21.521), 'pop', 0.45],
+  [film(22.241), 'pop', 0.45],
+  [film(22.881), 'pop', 0.45],
+  ...VOTES.map((v): [number, string, number] => [v.t, 'pop', 0.35]),
+  [WIN_AT, 'pop', 0.6],
+  [S.end + 0.05, 'swoosh', 0.6],
+  [S.end + 0.1, 'pop', 0.5],
+  ...rowStarts.map((x): [number, string, number] => [x, 'click', 0.2]),
 ];
+/** music ducks under the voice */
+const musicVol = (t: number) => {
+  let duck = 0;
+  for (const [a, b, at] of SEGS) {
+    const s0 = at, s1 = at + (b - a);
+    const d = t < s0 ? s0 - t : t > s1 ? t - s1 : 0;
+    duck = Math.max(duck, Math.max(0, 1 - d / 0.3));
+  }
+  return 0.7 - 0.42 * duck;
+};
 
 export const Film: React.FC = () => {
   const frame = useCurrentFrame();
@@ -591,7 +625,12 @@ export const Film: React.FC = () => {
       {t < S.end && <Chrome light={dark} />}
       <Captions t={t} />
 
-      <Audio src={staticFile('sfx/music.wav')} volume={0.85} />
+      <Audio src={staticFile('sfx/music.wav')} volume={(f) => musicVol(f / FPS)} />
+      {SEGS.map(([a, b, at], i) => (
+        <Sequence key={'vo' + i} from={sec(at)} durationInFrames={sec(b - a) + 1} layout="none">
+          <Audio src={staticFile('sfx/vo.wav')} startFrom={sec(a)} endAt={sec(b)} volume={1} />
+        </Sequence>
+      ))}
       {SFX.map(([at, s, v], i) => (
         <Sequence key={i} from={Math.max(0, sec(at))} layout="none">
           <Audio src={staticFile(`sfx/${s}.wav`)} volume={v} />
