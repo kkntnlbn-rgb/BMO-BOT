@@ -223,6 +223,8 @@ const vids = WORK.map(([title, src]) => {
   const v = document.createElement('video');
   v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
   v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+  // hosts like githack serve files from another address; ask with CORS so the canvas stays readable
+  v.crossOrigin = 'anonymous';
   v.src = MEDIA + 's/' + src; holder.appendChild(v);
   const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH;
   const ctx = cv.getContext('2d');
@@ -232,7 +234,7 @@ const vids = WORK.map(([title, src]) => {
   vd.apply = m => { m.uniforms.ready.value = vd.shown ? 1 : 0; };
   const show = () => { if (!vd.shown) { vd.shown = true; vd.mats.forEach(vd.apply); } tex.needsUpdate = true; };
   // a still frame first, so a card is never empty (Low Power Mode blocks autoplay)
-  const img = new Image();
+  const img = new Image(); img.crossOrigin = 'anonymous';
   img.onload = () => { if (vd.lastT < 0) { drawCover(ctx, img, img.naturalWidth, img.naturalHeight); show(); } };
   img.src = MEDIA + src.replace('.mp4', '.jpg');
   vd.frame = () => {
