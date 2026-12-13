@@ -78,7 +78,7 @@ body{font-family:'Tajawal',system-ui,sans-serif;color:var(--ink);background:var(
     <div id="glow"></div>
     <div id="cross"><i></i></div>
     <div id="rule"></div>
-    <div id="outro"><h2>أكثر من <em>85</em> براند وشركة وثقوا بحركتي</h2><p>موشن جرافيك · مونتاج · هويات متحركة</p></div>
+    <div id="outro"><h2>أكثر من <em>85</em> براند اشتغلنا معهم باستمرار،<br>وهذي من أبرزهم</h2><p>موشن جرافيك · مونتاج · هويات متحركة</p></div>
     <canvas id="gl"></canvas>
     <a id="hint" href="https://www.instagram.com/filoji1/" target="_blank" rel="noopener">ابدأ مشروعك &nbsp;←</a>
     <header class="top">
@@ -152,7 +152,7 @@ const fs = `uniform sampler2D map;uniform vec2 cover;uniform float aspect,ready,
 void main(){
   vec2 q=(abs(vUv-.5)-.5)*vec2(aspect,1.)+radius;
   float d=length(max(q,0.))+min(max(q.x,q.y),0.)-radius;
-  float px=fwidth(d),a=1.-smoothstep(-px,px,d);
+  float px=length(vec2(fwidth(vUv.x)*aspect,fwidth(vUv.y)))*.75,a=1.-smoothstep(-px,px,d);
   if(a<.01)discard;
   vec2 uv=vUv;if(!gl_FrontFacing)uv.x=1.-uv.x;
   vec3 c=mix(vec3(.118,.271,.208),texture2D(map,(uv-.5)*cover+.5).rgb,ready);
@@ -247,6 +247,7 @@ function render() {
   const run = mix(-44, 76, span(pp, 0, .58));
   $('l1').style.transform = `translate3d(${run}vw,${rise * 34}vh,0)`;
   $('l2').style.transform = `translate3d(${-run}vw,${rise * 34}vh,0)`;
+  $('l1').style.opacity = $('l2').style.opacity = 1 - span(pp, .56, .6);
   $('cap').style.opacity = 1 - span(pp, .52, .57); $('cap').style.transform = `translate(-50%,calc(-50% + ${rise * 34}vh))`;
   const intro = 1 - span(pp, 0, .05);
   for (const id of ['hint', 'pager', 'cross', 'glow']) $(id).style.opacity = intro;
