@@ -61,7 +61,7 @@ const GROUPS: GroupDef[] = [
   {small: [[['يطلع', 15.4], ['لك', 15.8], ['وش', 15.96], ['حولك،', 16.12]]], big: [[['وش', 16.76], ['الأشهر،', 16.92]], [['وتقييمات', 17.6], ['الناس', 18.12]]], hl: ['حولك', 'الأشهر', 'الناس']},
   {small: [[['تسوي', 19.04], ['تصويت', 19.32], ['بالتطبيق', 19.72]]], big: [[['وتخلصون', 20.28], ['الموضوع', 20.76]]], hl: ['تصويت'], instant: true},
   {small: [[['وتطلعون', 21.6], ['قبل', 22.2]]], big: [[['لا', 22.48], ['يطلع', 22.6], ['الصبح', 22.88]]], hl: ['الصبح']},
-  {small: [[['قووه', 23.64]]], big: [[['بدال', 24.31], ['حيرة', 24.67]], [['وين', 25.26], ['نروح', 25.46]]], hl: ['قووه'], instant: true},
+  {small: [[['قووه', 23.64]]], big: [[['بدال', 23.98], ['حيرة', 24.34]], [['وين', 24.92], ['نروح', 25.12]]], hl: ['قووه'], instant: true},
 ];
 const toWords = (r: [string, number][]): Word[] => r.map(([w, t]) => ({w, t}));
 const LIGHT = (g: number) => g === 6 || g === 10;
@@ -157,7 +157,7 @@ const BandRow: React.FC<{t: number; r: Row; hl: string[]; color: string; band?: 
       {band && <div style={{position: 'absolute', inset: 0, background: band, borderRadius: 4, transform: `scaleX(${kb})`, transformOrigin: '100% 50%'}} />}
       <div dir="rtl" style={{position: 'relative', display: 'flex', flexWrap: 'wrap', columnGap: size * 0.24, fontFamily: AR, fontSize: size, lineHeight: 1.22, color, whiteSpace: 'nowrap'}}>
         {r.ws.map((x, i) => {
-          const k = r.instant ? (t >= x.t ? 1 : 0) : p(t, x.t - 0.08, cfg.wordDuration, Easing.bezier(0.16, 1, 0.3, 1));
+          const k = t >= x.t ? 1 : 0; // words land instantly: no blur, no rise
           return (
             <span
               key={i}
@@ -224,15 +224,16 @@ const FOOD_X: [number, number][] = [
 const inDraw = (t: number) => (t >= OPEN_END && t < 2.95) || (t >= 7.98 && t < 12.2) || (t >= 19.0 && t < 20.25) || (t >= 21.55 && t < END_AT);
 const inBrand = (t: number) => t >= BRAND_AT && t < BRAND_END;
 
-/** opening: full-frame footage (hungry) that pulls back and settles into the card */
+/** opening: the reaction plays inside the card from the first frame */
 const Opening: React.FC<{t: number}> = ({t}) => {
-  const k = p(t, 0.15, 0.8, Easing.bezier(0.7, 0, 0.2, 1));
-  const z = interpolate(t, [0, OPEN_END], [1.5, 1.04], {extrapolateRight: 'clamp', easing: Easing.bezier(0.3, 0, 0.2, 1)});
+  // plain start: the reaction already sits in the card — no zoom, no pull-back
+  const k = 1;
+  const z = 1.04;
   const L = interpolate(k, [0, 1], [0, CARD.x]);
   const T = interpolate(k, [0, 1], [0, CARD.y]);
   const Wd = interpolate(k, [0, 1], [W, CARD.w]);
   const Ht = interpolate(k, [0, 1], [H, CARD.h]);
-  const ring = p(t, 0.05, 0.7, ease);
+  const ring = 1;
   return (
     <div style={{position: 'absolute', left: L, top: T, width: Wd, height: Ht, borderRadius: 34 * k, overflow: 'hidden', background: C.black, boxShadow: `0 24px 50px rgba(41,46,110,${0.22 * k})`}}>
       <AbsoluteFill style={{transform: `scale(${z})`, transformOrigin: '50% 40%'}}>
