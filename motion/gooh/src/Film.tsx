@@ -27,8 +27,13 @@ const hexA = (hex: string, a: number) => {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
 
-const sec = (s: number) => Math.round(s * FPS);
-const useT = () => useCurrentFrame() / useVideoConfig().fps;
+/** story clock: the voice plays at 90% (slower, same pitch); every time below is written on the original clock */
+const F = 1 / 0.9;
+/** story seconds → frames on the real (slowed) timeline */
+const sec = (s: number) => Math.round(s * F * FPS);
+/** source seconds (inside a clip) → frames, unscaled */
+const secR = (s: number) => Math.round(s * FPS);
+const useT = () => useCurrentFrame() / useVideoConfig().fps / F;
 const ease = Easing.bezier(0.25, 1, 0.5, 1);
 const inOut = Easing.bezier(0.65, 0, 0.35, 1);
 const p = (t: number, a: number, d: number, e = ease) => interpolate(t, [a, a + d], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: e});
@@ -40,7 +45,7 @@ const BRAND_AT = 13.6; // «بس خلاص» — torn orange sheet; the mark stam
 const BRAND_END = 15.35;
 const END_AT = 23.55; // «قووه بدال حيرة وين نروح» over the end card
 const FINAL_AT = 26.6;
-export const DURATION = 28.6;
+export const DURATION = Math.round(28.6 * F * 10) / 10;
 
 /* ───────── captions: each group = small row(s) + big row(s); words land on the voice ───────── */
 type Word = {w: string; t: number};
@@ -115,7 +120,7 @@ const Card: React.FC<{children: React.ReactNode}> = ({children}) => (
 const Clip: React.FC<{src: string; at: number; len: number; from: number; pos?: string}> = ({src, at, len, from, pos = 'center'}) => (
   <Sequence from={sec(at)} durationInFrames={sec(len) + 1} layout="none">
     <AbsoluteFill style={{filter: 'saturate(.95) contrast(1.04)'}}>
-      <OffthreadVideo src={staticFile(`media/${src}.mp4`)} startFrom={sec(from)} muted style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: pos}} />
+      <OffthreadVideo src={staticFile(`media/${src}.mp4`)} startFrom={secR(from)} muted style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: pos}} />
     </AbsoluteFill>
   </Sequence>
 );
@@ -205,9 +210,18 @@ const SHOTS: [number, number, string, number, string?][] = [
   [20.25, 1.3, 'deal', 0.6], // وتخلصون الموضوع — the handshake
 ];
 const PHOTOS: [number, number, string, string][] = [
+  [2.95, 1.9, 'shawarma.jpg', '50% 50%'], // شاورما؟ أكلناه أمس — real photo, like a reaction cut
+  [4.85, 1.45, 'burger.jpg', '50% 50%'], // برقر؟ دسم
+  [6.3, 1.68, 'tacos.jpg', '50% 50%'], // مكسيكي؟ بعيد
   [17.55, 1.45, 'popular.jpg', '50% 30%'], // وش الأشهر، وتقييمات الناس
 ];
-const inDraw = (t: number) => (t >= OPEN_END && t < 12.2) || (t >= 19.0 && t < 20.25) || (t >= 21.55 && t < END_AT);
+/** an ink X slapped over the food photo on the «no» word */
+const FOOD_X: [number, number][] = [
+  [3.8, 4.85],
+  [5.64, 6.3],
+  [7.16, 7.98],
+];
+const inDraw = (t: number) => (t >= OPEN_END && t < 2.95) || (t >= 7.98 && t < 12.2) || (t >= 19.0 && t < 20.25) || (t >= 21.55 && t < END_AT);
 const inBrand = (t: number) => t >= BRAND_AT && t < BRAND_END;
 
 /** opening: full-frame footage (hungry) that pulls back and settles into the card */
@@ -222,7 +236,7 @@ const Opening: React.FC<{t: number}> = ({t}) => {
   return (
     <div style={{position: 'absolute', left: L, top: T, width: Wd, height: Ht, borderRadius: 34 * k, overflow: 'hidden', background: C.black, boxShadow: `0 24px 50px rgba(41,46,110,${0.22 * k})`}}>
       <AbsoluteFill style={{transform: `scale(${z})`, transformOrigin: '50% 40%'}}>
-        <OffthreadVideo src={staticFile('media/stomach.mp4')} startFrom={sec(0.2)} muted style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 30%'}} />
+        <OffthreadVideo src={staticFile('media/stomach.mp4')} startFrom={secR(0.2)} muted style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 30%'}} />
       </AbsoluteFill>
       {ring < 1 && (
         <div style={{position: 'absolute', left: '50%', top: '50%', width: 300 + ring * 700, height: 300 + ring * 700, marginLeft: -(150 + ring * 350), marginTop: -(150 + ring * 350), borderRadius: '50%', border: `6px solid ${C.beige}`, opacity: 1 - ring}} />
@@ -248,8 +262,15 @@ const Story: React.FC = () => {
             <Clip key={i} src={s2} at={a} len={l} from={f} pos={pos} />
           ))}
           {PHOTOS.map(([a, l, src, o], i) => (
-            <Photo key={'p' + i} t={t} at={a} len={l} src={src} origin={o} />
+            <Photo key={'p' + i} t={t} at={a} len={l} src={src} origin={o} pos="center" />
           ))}
+          {FOOD_X.map(([a, b], i) =>
+            t >= a && t < b ? (
+              <svg key={'x' + i} width={CARD.w} height={CARD.h} style={{position: 'absolute', inset: 0}}>
+                <Cross t={t} at={a} x={CARD.w / 2} y={CARD.h / 2} s={3.4} color={C.red} />
+              </svg>
+            ) : null,
+          )}
         </Card>
       )}
       {draw && <DrawScenes t={t} />}
