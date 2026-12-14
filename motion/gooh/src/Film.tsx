@@ -209,13 +209,13 @@ const Captions: React.FC<{abs?: number}> = ({abs = 0}) => {
 const SHOTS: [number, number, string, number, string?][] = [
   [12.2, 1.4, 'kid', 0.2], // وللحين ما حددتوا المطعم — the kid's face (muted)
   [15.35, 2.2, 'app', 0.4, 'top'], // يطلع لك وش حولك — the app
+  [17.55, 1.45, 'popular', 0, 'top'], // وش الأشهر، وتقييمات الناس — app screen recording (top-rated → trending)
   [20.25, 1.3, 'deal', 0.6], // وتخلصون الموضوع — the handshake
 ];
 const PHOTOS: [number, number, string, string][] = [
   [2.95, 1.9, 'shawarma.jpg', '50% 50%'], // شاورما؟ أكلناه أمس — real photo, like a reaction cut
   [4.85, 1.45, 'burger.jpg', '50% 50%'], // برقر؟ دسم
   [6.3, 1.68, 'tacos.jpg', '50% 50%'], // مكسيكي؟ بعيد
-  [17.55, 1.45, 'popular.jpg', '50% 30%'], // وش الأشهر، وتقييمات الناس
 ];
 /** an ink X slapped over the food photo on the «no» word */
 const FOOD_X: [number, number][] = [
