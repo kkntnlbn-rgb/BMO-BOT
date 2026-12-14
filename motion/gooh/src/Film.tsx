@@ -40,7 +40,7 @@ const p = (t: number, a: number, d: number, e = ease) => interpolate(t, [a, a + 
 const q12 = (t: number) => Math.floor(t * cfg.stopMotionFps) / cfg.stopMotionFps;
 
 /* ───────── timeline (seconds in vo.wav — every word measured) ───────── */
-const OPEN_END = 1.2;
+const OPEN_END = 0.8; // quick reaction shot under «العشا الطويل..»
 const BRAND_AT = 13.6; // «بس خلاص» — torn orange sheet; the mark stamps on «قووه»
 const BRAND_END = 15.35;
 const END_AT = 23.55; // «قووه بدال حيرة وين نروح» over the end card
@@ -51,7 +51,9 @@ export const DURATION = Math.round(28.6 * F * 10) / 10;
 type Word = {w: string; t: number};
 type GroupDef = {small: [string, number][][]; big: [string, number][][]; hl: string[]; instant?: boolean; band?: boolean; softExit?: boolean};
 const GROUPS: GroupDef[] = [
-  {small: [[['العَشَا', 0.17], ['الطويل..', 0.46]]], big: [[['لما', 1.0], ['القروب', 1.24], ['يقرر', 1.6], ['وش', 2.04], ['يتعشى؟', 2.16]]], hl: ['العَشَا'], band: true, softExit: true},
+  // «العشا الطويل..» — its own quick shot (the reaction), then cut
+  {small: [], big: [[['العَشَا', 0.17], ['الطويل..', 0.46]]], hl: ['العَشَا'], band: true},
+  {small: [[['لما', 1.0], ['القروب', 1.24]]], big: [[['يقرر', 1.6], ['وش', 2.04], ['يتعشى؟', 2.16]]], hl: ['القروب'], softExit: true},
   {small: [[['شاورما؟', 3.0]]], big: [[['أكلناه', 3.8], ['أمس', 4.28]]], hl: ['شاورما'], instant: true},
   {small: [[['برقر؟', 4.92]]], big: [[['دسم', 5.64]]], hl: ['برقر'], instant: true},
   {small: [[['مكسيكي؟', 6.36]]], big: [[['بعيد', 7.16]]], hl: ['مكسيكي'], instant: true},
@@ -64,7 +66,7 @@ const GROUPS: GroupDef[] = [
   {small: [[['قووه', 23.64]]], big: [[['بدال', 23.98], ['حيرة', 24.34]], [['وين', 24.92], ['نروح', 25.12]]], hl: ['قووه'], instant: true},
 ];
 const toWords = (r: [string, number][]): Word[] => r.map(([w, t]) => ({w, t}));
-const LIGHT = (g: number) => g === 6 || g === 10;
+const LIGHT = (g: number) => g === 7 || g === 11;
 const gStart = (g: number) => (g === 0 ? 0 : GROUPS[g].small[0][0][1] - 0.2);
 const gEnd = (g: number) => (g < GROUPS.length - 1 ? gStart(g + 1) : FINAL_AT);
 
@@ -150,7 +152,7 @@ const fitSize = (r: Row) => {
   return w > avail ? Math.floor(r.size * (avail / w)) : r.size;
 };
 const BandRow: React.FC<{t: number; r: Row; hl: string[]; color: string; band?: string; accent: string}> = ({t, r, hl, color, band, accent}) => {
-  const kb = p(t, rowAt(r), 0.38, Easing.bezier(0.22, 1, 0.36, 1));
+  const kb = t >= r.ws[0].t ? 1 : 0; // band lands instantly with the first word
   const size = fitSize(r);
   return (
     <div style={{position: 'relative', maxWidth: '100%', padding: `${size * 0.02}px ${size * 0.16}px ${size * 0.1}px`}}>
