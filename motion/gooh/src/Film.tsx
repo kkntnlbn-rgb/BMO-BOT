@@ -312,7 +312,7 @@ const BrandScene: React.FC<{t: number}> = ({t}) => {
     <AbsoluteFill>
       <AbsoluteFill style={{transform: `scale(${push}) translateY(${hit * 6}px)`}}>
         <svg width={W} height={H + 80} style={{position: 'absolute', left: 0, top: (1 - rise) * (H + 140) - 40, transform: `rotate(${(1 - rise) * -4}deg)`, filter: 'drop-shadow(0 -14px 24px rgba(41,46,110,.3))'}}>
-          <path d={TORN} fill={C.red} />
+          <path d={TORN} fill={G.blue} />
           <path d={TORN} fill="none" stroke={C.beige} strokeOpacity={0.35} strokeWidth={3} />
         </svg>
         <svg width={W} height={H} style={{position: 'absolute', inset: 0, opacity: rise}}>
