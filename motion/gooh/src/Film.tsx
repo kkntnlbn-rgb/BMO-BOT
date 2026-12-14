@@ -208,8 +208,8 @@ const Captions: React.FC<{abs?: number}> = ({abs = 0}) => {
 /* ───────── shots inside the card (hard cuts on the voice) ───────── */
 const SHOTS: [number, number, string, number, string?][] = [
   [12.2, 1.4, 'kid', 0.2], // وللحين ما حددتوا المطعم — the kid's face (muted)
-  [15.35, 2.2, 'app', 0.4, 'top'], // يطلع لك وش حولك — the app
-  [17.55, 1.45, 'popular', 0, 'top'], // وش الأشهر، وتقييمات الناس — app screen recording (top-rated → trending)
+  [15.35, 1.25, 'app', 0.4, 'top'], // يطلع لك وش حولك — the app
+  [16.6, 2.4, 'popular', 0, 'top'], // from «وش الأشهر» through «وتقييمات الناس» — app screen recording (top-rated → trending)
   [20.25, 1.3, 'deal', 0.6], // وتخلصون الموضوع — the handshake
 ];
 const PHOTOS: [number, number, string, string][] = [
