@@ -1,0 +1,4 @@
+node_modules
+out
+# voiceover stays local (not pushed)
+public/media/vo.*
