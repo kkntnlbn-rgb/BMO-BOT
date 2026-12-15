@@ -26,8 +26,28 @@ const hexA = (hex: string, a: number) => {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
 
-const sec = (s: number) => Math.round(s * FPS);
-const useT = () => useCurrentFrame() / useVideoConfig().fps;
+/* story clock: every time below is written in the original vo seconds. The voice was tightened for a ≤30s cut —
+   each long pause trimmed to 0.2s (CUTS) and the whole read sped up by F — so story time ↔ real time is remapped. */
+const F = 1.085;
+const CUTS: [number, number][] = [
+  [4.76, 5.36], [6.65, 6.83], [8.63, 8.93], [11.86, 12.05], [12.76, 13.15], [14.27, 14.6], [15.92, 16.12], [19.89, 20.11], [30.78, 31.02],
+];
+/** story seconds → real seconds */
+export const toReal = (s: number) => (s - CUTS.reduce((n, [a, b]) => n + Math.max(0, Math.min(s, b) - a), 0)) / F;
+/** real seconds → story seconds (inside a cut the clock jumps over it) */
+const fromReal = (r: number) => {
+  let s = r * F;
+  for (const [a, b] of CUTS) if (s >= a) s += b - a;
+  return s;
+};
+/** story seconds → frame on the real timeline */
+const sec = (s: number) => Math.round(toReal(s) * FPS);
+/** a story-length span starting at `at` → frames */
+const span = (at: number, len: number) => sec(at + len) - sec(at);
+/** source seconds (inside a clip) → frames, unscaled */
+const secR = (s: number) => Math.round(s * FPS);
+/** story time; `abs` = the story time where the enclosing Sequence starts */
+const useT = (abs = 0) => fromReal(useCurrentFrame() / useVideoConfig().fps + toReal(abs));
 const ease = Easing.bezier(0.25, 1, 0.5, 1);
 const inOut = Easing.bezier(0.65, 0, 0.35, 1);
 const p = (t: number, a: number, d: number, e = ease) => interpolate(t, [a, a + d], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: e});
@@ -38,7 +58,8 @@ const BRAND_AT = 20.0; // «وفي eChampz» — torn blue sheet; the crown stam
 const BRAND_END = 21.15;
 const END_AT = 31.0; // «eChampz.. خلك اللاعب اللي تلقاه الفرق» over the end card
 const FINAL_AT = 34.25;
-export const DURATION = 35.2;
+const STORY_END = 35.05;
+export const DURATION = Math.floor(toReal(STORY_END) * 100) / 100;
 
 /* ───────── captions: each group = small row(s) + big row(s); words land on the voice ───────── */
 type Word = {w: string; t: number};
@@ -115,9 +136,9 @@ const Card: React.FC<{children: React.ReactNode}> = ({children}) => (
 );
 /** a clip in the card; `zoom` crops in from `origin` (used to keep the watermark out of frame) */
 const Clip: React.FC<{src: string; at: number; len: number; from: number; pos?: string; zoom?: number; origin?: string}> = ({src, at, len, from, pos = 'center', zoom = 1, origin = '50% 50%'}) => (
-  <Sequence from={sec(at)} durationInFrames={sec(len) + 1} layout="none">
+  <Sequence from={sec(at)} durationInFrames={span(at, len) + 1} layout="none">
     <AbsoluteFill style={{filter: 'saturate(.95) contrast(1.04)', transform: `scale(${zoom})`, transformOrigin: origin}}>
-      <OffthreadVideo src={staticFile(`media/${src}.mp4`)} startFrom={sec(from)} muted style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: pos}} />
+      <OffthreadVideo src={staticFile(`media/${src}.mp4`)} startFrom={secR(from)} muted style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: pos}} />
     </AbsoluteFill>
   </Sequence>
 );
@@ -175,7 +196,7 @@ const groupRows = (g: number): Row[] => {
 const rowTimes = () => GROUPS.flatMap((_, g) => groupRows(g).map(rowAt));
 /** captions read absolute film time (`abs`) so they work inside any Sequence */
 const Captions: React.FC<{abs?: number}> = ({abs = 0}) => {
-  const t = useT() + abs;
+  const t = useT(abs);
   const g = GROUPS.findIndex((_, i) => t >= gStart(i) && t < gEnd(i));
   if (g < 0) return null;
   const d = GROUPS[g];
@@ -490,7 +511,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
 
 /* ───────── end card (no waves) + final stamp ───────── */
 const EndCard: React.FC = () => {
-  const t = useT() + END_AT;
+  const t = useT(END_AT);
   const k = p(t, END_AT + 0.1, 0.6);
   return (
     <AbsoluteFill>
@@ -507,7 +528,7 @@ const EndCard: React.FC = () => {
   );
 };
 const Final: React.FC = () => {
-  const t = useT();
+  const t = useCurrentFrame() / FPS; // plain real seconds
   return (
     <AbsoluteFill>
       <Paper color={G.navy} />
@@ -535,7 +556,7 @@ export const Film: React.FC = () => (
     <Sequence durationInFrames={sec(END_AT)}>
       <Story />
     </Sequence>
-    <Sequence from={sec(END_AT)} durationInFrames={sec(FINAL_AT - END_AT)}>
+    <Sequence from={sec(END_AT)} durationInFrames={span(END_AT, FINAL_AT - END_AT)}>
       <EndCard />
     </Sequence>
     <Sequence from={sec(FINAL_AT)}>
@@ -548,7 +569,7 @@ export const Film: React.FC = () => (
     {rowTimes()
       .filter((x) => x >= 0 && x < FINAL_AT)
       .map((x, i) => (
-        <Sequence key={i} from={sec(x)} durationInFrames={sec(0.3)}>
+        <Sequence key={i} from={sec(x)} durationInFrames={secR(0.3)}>
           <Audio src={staticFile('sfx/click.wav')} volume={cfg.clickVolume} />
         </Sequence>
       ))}
