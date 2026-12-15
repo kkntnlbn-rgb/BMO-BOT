@@ -420,34 +420,37 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
             <Ink t={t} at={15.3} dur={0.2} w={16} color={INK} d="M515 1400 L565 1400 M515 1440 L565 1440" />
           </g>
         )}
-        {t >= 16.1 && t < 17.7 && (
-          // الأول إنجازاته بملف — his achievements, organised in one profile
-          <g>
-            <Disc t={t} at={16.1} color={G.cyan} />
-            <g transform="translate(540 1260)">
-              <ProfileFrame t={t} at={16.2} w={500} h={640} head={G.blue} />
-              <g transform="translate(0 -170)"><Person t={t} at={16.3} kind="hair" seed="a" s={0.95} mouth="smile" headset={G.coral} /></g>
-              {tq >= 16.4 && <rect x={-150} y={-20} width={300} height={26} rx={13} fill={INK} />}
-              {[-130, 0, 130].map((x, i) => (
-                <g key={x} transform={`translate(${x} 130) scale(0.42)`}>
-                  <Trophy t={t} at={16.7 + i * 0.1} c={[ '#FFC531', '#C9CED6', '#E39A5B'][i]} />
+        {t >= 16.1 && t < 20.0 && (
+          // الأول إنجازاته بملف — the profile builds up piece by piece and stays;
+          // والثاني بس سكرينشوتات — it slides aside while crooked screenshots pile up next to it
+          (() => {
+            const side = p(tq, 17.75, 0.35, inOut);
+            return (
+              <g>
+                <Disc t={t} at={16.1} color={G.cyan} cx={540 - side * 200} r={420 - side * 90} />
+                <Disc t={t} at={17.8} color={G.coral} cx={720} cy={1300} r={280} />
+                <Shot t={t} at={18.6} x={660} y={1220} r={-12} c={G.cyan} seed="s1" />
+                <Shot t={t} at={19.06} x={780} y={1190} r={10} c={G.lime} seed="s2" />
+                <Shot t={t} at={19.25} x={720} y={1390} r={-4} c={G.blue} seed="s3" />
+                <Shot t={t} at={19.45} x={640} y={1470} r={16} c={G.white} seed="s4" />
+                <Shot t={t} at={19.6} x={800} y={1450} r={-18} c={G.cyan} seed="s5" />
+                <g transform={`translate(${540 - side * 230} ${1260 - side * 20}) scale(${1 - side * 0.32})`}>
+                  <ProfileFrame t={t} at={16.15} w={500} h={660} head={G.blue} />
+                  {tq >= 16.25 && <image href={staticFile('brand/mark-white.png')} x={-220} y={-310} width={50} height={50 * MARK_R} />}
+                  <g transform="translate(0 -180)"><Person t={t} at={16.3} kind="hair" seed="a" s={0.95} mouth="smile" headset={G.coral} /></g>
+                  {tq >= 16.5 && <rect x={-150} y={-30} width={300} height={26} rx={13} fill={INK} />}
+                  {tq >= 16.6 && <rect x={-100} y={10} width={200} height={18} rx={9} fill={INK} opacity={0.35} />}
+                  {[-130, 0, 130].map((x, i) => (
+                    <g key={x} transform={`translate(${x} 130) scale(0.42)`}>
+                      <Trophy t={t} at={16.7 + i * 0.22} c={['#FFC531', '#C9CED6', '#E39A5B'][i]} />
+                    </g>
+                  ))}
+                  {[0, 1, 2, 3].map((i) => (tq >= 17.1 + i * 0.08 ? <circle key={i} cx={-90 + i * 60} cy={250} r={18} fill={[G.blue, G.lime, G.coral, G.cyan][i]} stroke={INK} strokeWidth={5} /> : null))}
+                  <g transform="translate(170 -250)"><Verified t={t} at={17.38} r={56} /></g>
                 </g>
-              ))}
-              <g transform="translate(170 -230)"><Verified t={t} at={17.38} r={56} /></g>
-            </g>
-          </g>
-        )}
-        {t >= 17.7 && t < 20.0 && (
-          // والثاني بس سكرينشوتات — screenshots pile up crooked
-          <g>
-            <Disc t={t} at={17.7} color={G.coral} />
-            <Shot t={t} at={18.6} x={420} y={1220} r={-14} c={G.cyan} seed="s1" />
-            <Shot t={t} at={19.06} x={660} y={1180} r={11} c={G.lime} seed="s2" />
-            <Shot t={t} at={19.25} x={520} y={1380} r={-4} c={G.blue} seed="s3" />
-            <Shot t={t} at={19.45} x={360} y={1460} r={18} c={G.white} seed="s4" />
-            <Shot t={t} at={19.6} x={700} y={1440} r={-20} c={G.cyan} seed="s5" />
-            <g transform="translate(540 1020)"><Person t={t} at={17.8} kind="cap" seed="b" s={1.0} grey mouth="o" headset={G.cyan} /></g>
-          </g>
+              </g>
+            );
+          })()
         )}
         {t >= 21.15 && t < 24.9 && (
           // ملفك الاحترافي بمهاراتك وإنجازاتك ومسيرتك — the eChampz profile fills in

@@ -122,7 +122,7 @@ export const Shot: React.FC<{t: number; at: number; x: number; y: number; r: num
   if (tq < at) return null;
   const drop = Math.max(0, 1 - (tq - at) * 6);
   return (
-    <g transform={`translate(${x} ${y - drop * 160}) rotate(${r + drop * 20})`}>
+    <g transform={`translate(${x} ${y - drop * 160}) rotate(${r + drop * 20}) scale(0.8)`}>
       <Boil t={t} seed={seed}>
         <rect x={-110} y={-190} width={220} height={380} rx={22} fill={G.white} stroke={INK} strokeWidth={7} />
         <rect x={-94} y={-150} width={188} height={210} rx={8} fill={c} stroke={INK} strokeWidth={5} />
