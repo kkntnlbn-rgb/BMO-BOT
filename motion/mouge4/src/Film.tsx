@@ -420,11 +420,18 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => (
   <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: 'absolute', inset: 0}}>
     <g transform="translate(540 1260) scale(1.2) translate(-540 -1260)">
     {t < 6.5 && (
-      // يطلعونه من قاع البحر — a torn sea sheet; the amber lump rises off the sea floor with bubbles
+      // يطلعونه من قاع البحر — a sperm whale glides across the sea sheet and drops the amber lump;
+      // it settles on the sea floor, then rises up and out with bubbles
       (() => {
         const tq = q12(t);
         const up = p(tq, 3.95, 0.3, Easing.bezier(0.2, 1.2, 0.4, 1));
-        const rise = p(tq, 4.6, 1.5, Easing.bezier(0.3, 0, 0.3, 1));
+        const wx = 1300 - ((tq - 3.95) / 2.4) * 1750;
+        const wy = 1230 + Math.sin(tq * 3.2) * 16;
+        const flap = Math.sin(tq * 7) * 12;
+        const DROP = 4.7, LX = 760;
+        const fall = p(tq, DROP, 0.5, Easing.bezier(0.5, 0, 0.8, 0.7));
+        const rise = p(tq, 5.4, 1.0, Easing.bezier(0.3, 0, 0.3, 1));
+        const ay = 1330 + fall * 230 - rise * 500;
         return (
           <g>
             <g transform={`translate(0 ${(1 - up) * 900})`}>
@@ -437,14 +444,34 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => (
               <Ink t={t} at={4.1} d="M170 1590 q -30 -60 0 -110 t 0 -100 M230 1590 q 26 -50 0 -90" w={8} color={C.beige} />
               <Ink t={t} at={4.2} d="M880 1590 q 30 -60 0 -110 t 0 -90 M830 1595 q -24 -40 0 -80" w={8} color={C.beige} />
             </g>
-            <g transform={`translate(540 ${1560 - rise * 430}) rotate(${Math.sin(tq * 4) * 4})`}>
-              <Amber t={t} at={4.25} s={1.35} />
-            </g>
-            {[{x: 470, a: 4.9}, {x: 610, a: 5.15}, {x: 520, a: 5.4}, {x: 590, a: 5.7}].map((b, i) => {
+            {/* the sperm whale: blunt square head, long body, fluke — swimming right to left */}
+            <svg x={40} y={940} width={1010} height={770} viewBox="40 940 1010 770" overflow="hidden">
+              {tq >= 4.1 && (
+                <g transform={`translate(${wx} ${wy}) scale(0.95)`}>
+                  <g transform={`rotate(${flap} 330 -10)`}>
+                    <path d="M325 -18 Q370 -40 400 -95 Q405 -40 440 -8 Q405 18 400 75 Q372 22 325 6 Z" fill="#4A5A63" stroke={INK} strokeWidth={8} strokeLinejoin="round" />
+                  </g>
+                  <path d="M-330 -55 Q-332 -128 -250 -132 L40 -118 Q200 -100 300 -40 L338 -12 L300 14 Q160 78 -40 86 L-262 86 Q-332 82 -330 20 Z" fill="#4A5A63" stroke={INK} strokeWidth={9} strokeLinejoin="round" />
+                  <path d="M-322 52 Q-230 70 -120 58" fill="none" stroke={INK} strokeWidth={6} strokeLinecap="round" />
+                  <path d="M-250 -132 Q-120 -150 30 -120" fill="none" stroke="#7D8E97" strokeWidth={10} strokeLinecap="round" />
+                  <circle cx={-205} cy={-12} r={11} fill={INK} />
+                  <path d="M-60 70 Q-20 130 40 120 Q10 96 -10 72" fill="#4A5A63" stroke={INK} strokeWidth={7} strokeLinejoin="round" />
+                </g>
+              )}
+            </svg>
+            {/* the amber lump: dropped by the whale, rests on the floor, then rises */}
+            {tq >= DROP && (
+              <g transform={`translate(${LX} ${ay}) rotate(${fall * 30 + Math.sin(tq * 4) * 4 * rise})`}>
+                {tq >= 5.3 && <circle r={110 + Math.sin(tq * 8) * 8} fill={AMBER} opacity={0.3} />}
+                <Amber t={t} at={DROP - 0.6} s={1.05} />
+              </g>
+            )}
+            {[{x: -70, a: 5.5}, {x: 60, a: 5.7}, {x: -20, a: 5.9}, {x: 40, a: 6.1}].map((b, i) => {
               if (tq < b.a) return null;
-              const y = 1480 - rise * 430 - (tq - b.a) * 520;
-              return <circle key={i} cx={b.x + Math.sin(tq * 6 + i) * 10} cy={y} r={14 + (i % 2) * 8} fill="none" stroke={C.beige} strokeWidth={6} />;
+              const y = ay + 60 - (tq - b.a) * 520;
+              return <circle key={i} cx={LX + b.x + Math.sin(tq * 6 + i) * 10} cy={y} r={14 + (i % 2) * 8} fill="none" stroke={C.beige} strokeWidth={6} />;
             })}
+            <Label t={t} at={4.3} x={540} y={1800} text="حوت العنبر" />
           </g>
         );
       })()
