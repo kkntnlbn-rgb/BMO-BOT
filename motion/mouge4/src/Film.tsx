@@ -241,11 +241,8 @@ const Seal: React.FC<{t: number; at: number; size: number; color?: 'red' | 'beig
 const SHOTS: [number, number, string, number][] = [
   [8.6, 1.6, 'react2', 0.2], // قيمة الذهب — the wide-eyed reaction (muted)
   [10.2, 0.9, 'box', 4.6], // العنبر — the box opens
-  [12.6, 1.46, 'box', 11.6], // مو بس ريحة فخمة — the spray
   [27.8, 1.6, 'react1', 0.4], // وهنا السر — the thinking reaction (muted)
-  [32.15, 1.35, 'box', 13.2], // يحتاج عمق — Veldor in hand
   [40.1, 1.3, 'box', 6.2], // وما يتنازل عن الجودة — the pair
-  [41.4, 1.3, 'box', 16.2], // والثبات
   [45.6, 2.1, 'box', 19.6], // وأنت متطمن — both bottles in hand
 ];
 /** brand photos inside the card, each with a slow push-in: [start, length, file, zoom origin] */
@@ -264,7 +261,7 @@ const Photo: React.FC<{t: number; at: number; len: number; src: string; origin: 
 };
 const OPEN_END = 3.95;
 const inDraw = (t: number) =>
-  (t >= OPEN_END && t < 8.6) || (t >= 14.0 && t < 27.8) || (t >= 29.4 && t < 32.15) || (t >= 33.5 && t < 35.5) || (t >= 37.7 && t < 40.1) || (t >= 42.7 && t < BRAND_AT);
+  (t >= OPEN_END && t < 8.6) || (t >= 12.6 && t < 27.8) || (t >= 29.4 && t < 35.5) || (t >= 37.7 && t < 40.1) || (t >= 41.4 && t < BRAND_AT);
 const inBrand = (t: number) => t >= BRAND_AT && t < BRAND_END;
 
 /** opening: frame 0 is a macro on the amber stones in the Veldor photo; it pulls back and settles into the Siyaq card */
@@ -479,22 +476,40 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => (
         );
       })()
     )}
+    {t >= 12.6 && t < 14.0 && (
+      // مو بس ريحة فخمة — the amber lump breathes out scent; a «+» promises more
+      <g>
+        <Disc t={t} at={12.6} color={C.red} cx={540} cy={1260} r={400} />
+        <g transform="translate(540 1420)">
+          <Amber t={t} at={12.65} s={1.5} />
+        </g>
+        <Scent t={t} at={12.8} x={540} y={1280} color={C.beige} n={3} />
+        <Ink t={t} at={13.4} dur={0.2} w={16} color={C.beige} d="M820 960 L820 1080 M760 1020 L880 1020" />
+      </g>
+    )}
     {t >= 14.0 && t < 18.85 && (
-      // له قدرة غريبة إنه يندمج مع جلد الإنسان — an amber drop hovers with sparkles, falls and melts into the skin
+      // له قدرة غريبة إنه يندمج مع جلد الإنسان — the drop melts into the arm, then a lens shows how:
+      // body heat rises, the amber sinks through the skin layers and the scent radiates back out
       (() => {
         const tq = q12(t);
-        const fall = p(tq, 16.6, 0.35, Easing.bezier(0.5, 0, 0.9, 0.6));
-        const melt = p(tq, 17.0, 0.8, ease);
+        const fall = p(tq, 15.5, 0.35, Easing.bezier(0.5, 0, 0.9, 0.6));
+        const melt = p(tq, 15.85, 0.6, ease);
         const dy = 1020 + Math.sin(tq * 3) * 18 * (1 - fall) + fall * 300;
+        const lens = p(tq, 16.45, 0.3, Easing.bezier(0.34, 1.5, 0.64, 1));
+        const LX = 540, LY = 1000, LR = 220;
+        const parts = [[430, 905], [480, 965], [530, 1045], [585, 930], [635, 1000], [505, 1110], [605, 1080]];
         return (
           <g>
+            <defs>
+              <clipPath id="skinLens"><circle cx={LX} cy={LY} r={LR} /></clipPath>
+            </defs>
             {/* forearm across the sheet */}
             <Ink t={t} at={14.05} dur={0.5} d="M-120 1330 Q540 1290 1200 1350 L1200 1560 Q540 1500 -120 1540 Z" fill={SKIN} w={9} />
             <Ink t={t} at={14.4} d="M300 1440 Q420 1420 520 1450 M640 1430 Q740 1415 830 1445" w={4} color="#A77D62" />
-            {/* glow soaking in */}
-            {melt > 0 && <ellipse cx={540} cy={1325} rx={60 + melt * 160} ry={14 + melt * 40} fill={AMBER} opacity={0.5 * melt * (1 - melt * 0.4)} />}
+            {/* warm patch where it soaked in */}
+            {melt > 0 && <ellipse cx={540} cy={1325} rx={60 + melt * 120} ry={14 + melt * 30} fill={AMBER} opacity={0.45 * Math.min(1, melt * 2)} />}
             {[0, 1, 2].map((i) => {
-              const k = p(tq, 17.0 + i * 0.22, 0.6, ease);
+              const k = p(tq, 15.85 + i * 0.2, 0.55, ease);
               if (k <= 0 || k >= 1) return null;
               return <ellipse key={i} cx={540} cy={1325} rx={40 + k * 300} ry={10 + k * 70} fill="none" stroke={AMBER} strokeWidth={8} opacity={1 - k} />;
             })}
@@ -506,12 +521,53 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => (
               </g>
             )}
             {/* sparkles: the strange power */}
-            {tq >= 14.5 && tq < 16.7 &&
+            {tq >= 14.5 && tq < 15.6 &&
               [{x: 400, y: 930, s: 1}, {x: 690, y: 980, s: 0.8}, {x: 430, y: 1150, s: 0.7}, {x: 660, y: 1170, s: 1.1}].map((sp, i) => {
                 const on = Math.floor(tq * 6 + i) % 3 !== 0;
                 return on ? <path key={i} transform={`translate(${sp.x} ${sp.y}) scale(${sp.s})`} d="M0 -40 Q6 -6 40 0 Q6 6 0 40 Q-6 6 -40 0 Q-6 -6 0 -40 Z" fill={GOLD} stroke={INK} strokeWidth={4} /> : null;
               })}
-            <Label t={t} at={17.6} x={540} y={1700} text="الجلد" />
+            {/* the lens: a close-up of the skin where the drop went in */}
+            {lens > 0 && (
+              <g>
+                <path d={`M${540 - 46} 1318 L${LX - LR * 0.55} ${LY + LR * 0.83} M${540 + 46} 1318 L${LX + LR * 0.55} ${LY + LR * 0.83}`} stroke={INK} strokeWidth={6} strokeDasharray="14 12" opacity={Math.min(1, lens)} />
+                <circle cx={540} cy={1325} r={50} fill="none" stroke={INK} strokeWidth={7} />
+                <g transform={`translate(${LX} ${LY}) scale(${lens}) translate(${-LX} ${-LY})`}>
+                  <g clipPath="url(#skinLens)">
+                    <rect x={LX - LR} y={LY - LR} width={LR * 2} height={LR * 2} fill="#F4EEE6" />
+                    <path d={`M${LX - LR} 840 Q${LX - 110} 822 ${LX} 840 T${LX + LR} 840 L${LX + LR} 900 L${LX - LR} 900 Z`} fill={SKIN} />
+                    <rect x={LX - LR} y={898} width={LR * 2} height={110} fill="#E8B49A" />
+                    <rect x={LX - LR} y={1006} width={LR * 2} height={240} fill="#D98E7A" />
+                    <path d={`M${LX - LR} 900 Q${LX - 110} 885 ${LX} 900 T${LX + LR} 900 M${LX - LR} 1008 Q${LX - 110} 994 ${LX} 1008 T${LX + LR} 1008`} fill="none" stroke={INK} strokeWidth={4} opacity={0.6} />
+                    {/* amber glaze on the surface */}
+                    <path d={`M${LX - LR} 840 Q${LX - 110} 822 ${LX} 840 T${LX + LR} 840`} fill="none" stroke={AMBER} strokeWidth={14} opacity={1 - p(tq, 16.7, 1.2)} />
+                    {/* body heat rising from below */}
+                    {tq >= 16.85 && [0, 1, 2].map((i) => {
+                      const y = 1230 - (((tq - 16.85) * 300 + i * 110) % 380);
+                      return <path key={i} d={`M${445 + i * 95} ${y} q 18 -20 0 -40 t 0 -40 t 0 -40`} fill="none" stroke={C.red} strokeWidth={8} strokeLinecap="round" opacity={0.85} />;
+                    })}
+                    {/* amber sinking through the layers */}
+                    {parts.map(([x, d], i) => {
+                      const k = p(tq, 16.7 + i * 0.09, 1.0, ease);
+                      if (k <= 0) return null;
+                      const y = 838 + (d - 838) * k;
+                      return (
+                        <g key={i}>
+                          <circle cx={x} cy={y} r={24 + k * 22} fill={AMBER} opacity={0.3} />
+                          <circle cx={x} cy={y} r={11 + k * 5} fill={AMBER} stroke={INK} strokeWidth={4} />
+                        </g>
+                      );
+                    })}
+                  </g>
+                  <circle cx={LX} cy={LY} r={LR} fill="none" stroke={INK} strokeWidth={12} />
+                  {/* the lens handle */}
+                  <path d={`M${LX + LR * 0.72} ${LY - LR * 0.72} L${LX + LR * 1.1} ${LY - LR * 1.1}`} stroke={INK} strokeWidth={26} strokeLinecap="round" />
+                </g>
+              </g>
+            )}
+            {/* the scent radiates back out of the skin on both sides */}
+            <Scent t={t} at={17.7} x={210} y={1300} color={GOLD} n={2} />
+            <Scent t={t} at={17.85} x={890} y={1320} color={GOLD} n={2} />
+            <Label t={t} at={17.15} x={540} y={1700} text="حرارة جسمك" />
           </g>
         );
       })()
@@ -583,6 +639,27 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => (
         );
       })()
     )}
+    {t >= 32.15 && t < 33.5 && (
+      // يحتاج عمق — a plumb line drops below the waves down to the amber
+      (() => {
+        const tq = q12(t);
+        return (
+          <g>
+            <Disc t={t} at={32.15} color={C.brown} cx={540} cy={1260} r={410} />
+            <Ink t={t} at={32.2} dur={0.35} w={10} color={C.beige} d="M190 1000 q 45 -30 90 0 t 90 0 t 90 0 t 90 0 t 90 0 t 90 0 t 90 0 t 90 0" />
+            <Ink t={t} at={32.3} dur={0.45} w={7} color={C.beige} d="M540 1000 L540 1490" />
+            {[1100, 1200, 1300, 1400].map((y, i) => (
+              <Ink key={y} t={t} at={32.45 + i * 0.08} dur={0.15} w={7} color={C.beige} d={`M510 ${y} L570 ${y}`} />
+            ))}
+            {tq >= 32.75 && <circle cx={540} cy={1560} r={110 + Math.sin(tq * 8) * 6} fill={AMBER} opacity={0.35} />}
+            <g transform="translate(540 1560)">
+              <Amber t={t} at={32.5} s={0.85} />
+            </g>
+            <Ink t={t} at={32.6} dur={0.35} w={9} color={C.beige} d="M790 1040 L790 1520 M760 1070 L790 1040 L820 1070 M760 1490 L790 1520 L820 1490" />
+          </g>
+        );
+      })()
+    )}
     {t >= 33.5 && t < 35.5 && (
       // وخطوات واثقة — confident footsteps print one by one up the page
       (() => {
@@ -609,6 +686,34 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => (
             </g>
             {tq >= 38.7 && [0, 1].map((i) => <path key={i} d={`M${400 + i * 40} ${1060 + i * 10} L${460 + i * 40} ${1000 + i * 10}`} stroke="#fff" strokeWidth={10} strokeLinecap="round" />)}
             <Label t={t} at={39.35} x={540} y={1800} text="هويتك" />
+          </g>
+        );
+      })()
+    )}
+    {t >= 41.4 && t < 42.7 && (
+      // الجودة والثبات — a rosette for quality, then the «ثابت» stamp
+      (() => {
+        const tq = q12(t);
+        const stamp = p(t, 41.75, 0.3, Easing.bezier(0.34, 1.7, 0.64, 1));
+        const R = Array.from({length: 24}, (_, i) => {
+          const a = (i / 24) * Math.PI * 2, rr = i % 2 ? 175 : 205;
+          return `${i ? 'L' : 'M'}${(Math.cos(a) * rr).toFixed(1)} ${(Math.sin(a) * rr).toFixed(1)}`;
+        }).join(' ') + ' Z';
+        return (
+          <g>
+            <Disc t={t} at={41.4} color={C.red} cx={540} cy={1240} r={410} />
+            <g transform="translate(540 1150)">
+              <Ink t={t} at={41.45} d="M-90 120 L-150 420 L-90 380 L-50 440 L10 150 M90 120 L150 420 L90 380 L50 440 L-10 150" fill={C.brown} w={8} />
+              <Ink t={t} at={41.5} d={R} fill={GOLD} w={8} />
+              {tq >= 41.6 && <circle r={135} fill="#F3D98A" stroke={INK} strokeWidth={6} />}
+              {tq >= 41.65 && <text y={30} fontFamily={AR} fontSize={92} fill={C.red} textAnchor="middle">جودة</text>}
+            </g>
+            {stamp > 0 && (
+              <g transform={`translate(560 1640) rotate(-10) scale(${2 - stamp})`} opacity={Math.min(1, stamp * 3)}>
+                <rect x={-210} y={-85} width={420} height={150} rx={18} fill={C.paper} stroke={C.red} strokeWidth={12} />
+                <text x={0} y={35} fontFamily={AR} fontSize={110} fill={C.red} textAnchor="middle">ثابت</text>
+              </g>
+            )}
           </g>
         );
       })()
