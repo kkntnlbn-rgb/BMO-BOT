@@ -240,14 +240,14 @@ const Seal: React.FC<{t: number; at: number; size: number; color?: 'red' | 'beig
 // [start, length, source, sourceFrom]
 const SHOTS: [number, number, string, number][] = [
   [8.6, 1.6, 'react2', 0.2], // قيمة الذهب — the wide-eyed reaction (muted)
-  [10.2, 0.9, 'box', 4.6], // العنبر — the box opens
   [27.8, 1.6, 'react1', 0.4], // وهنا السر — the thinking reaction (muted)
   [40.1, 1.3, 'box', 6.2], // وما يتنازل عن الجودة — the pair
   [45.6, 2.1, 'box', 19.6], // وأنت متطمن — both bottles in hand
 ];
 /** brand photos inside the card, each with a slow push-in: [start, length, file, zoom origin] */
 const PHOTOS: [number, number, string, string][] = [
-  [11.1, 1.5, 'noctava.jpg', '58% 62%'], // العنبر الحقيقي
+  [10.2, 0.9, 'ambergris.jpg', '45% 55%'], // العنبر — raw ambergris on the shore
+  [11.1, 1.5, 'ambergris-close.jpg', '50% 50%'], // العنبر الحقيقي — close on the stone
   [35.5, 2.2, 'veldor-flat.jpg', '50% 45%'], // وعطر يترك أثر
 ];
 const Photo: React.FC<{t: number; at: number; len: number; src: string; origin: string}> = ({t, at, len, src, origin}) => {
