@@ -2,3 +2,4 @@ vo/
 out/
 node_modules
 public/media/vo.*
+public/media/
