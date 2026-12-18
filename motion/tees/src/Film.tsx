@@ -307,8 +307,9 @@ const BrandScene: React.FC<{t: number}> = ({t}) => {
             <Logo w={SZ} light />
           </div>
         )}
-        <div style={{position: 'absolute', left: 0, right: 0, top: 1560, textAlign: 'center', fontFamily: EN, fontWeight: 700, fontSize: 52, color: B.orange, clipPath: `inset(-10% 0 -10% ${(1 - word) * 100}%)`, transform: `translateY(${(1 - word) * 20}px)`}}>
-          @lagwastore
+        <div style={{position: 'absolute', left: 0, right: 0, top: 1560, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 20, clipPath: `inset(-10% 0 -10% ${(1 - word) * 100}%)`, transform: `translateY(${(1 - word) * 20}px)`}}>
+          <svg width={52} height={52} viewBox="0 0 24 24"><path fill={B.cream} d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
+          <span style={{fontFamily: EN, fontWeight: 700, fontSize: 52, color: B.orange}}>@lagwastore</span>
         </div>
         <Chrome light />
       </AbsoluteFill>
