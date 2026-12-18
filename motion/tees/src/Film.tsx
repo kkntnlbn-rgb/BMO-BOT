@@ -16,11 +16,12 @@ export const H = 1920;
 export const FPS = 30;
 
 /** brand → the template roles (red = accent, beige = light, black = text, brown = second colour) */
-const C = {red: L.green, beige: L.cream, paper: '#E6DCC8', black: INK, brown: L.greenL};
+const B = {cream: '#F7EEE4', black: '#111111', orange: '#FF6A00', sand: '#DCCBBA'};
+const C = {red: B.orange, beige: B.cream, paper: '#EEE4D6', black: B.black, brown: B.sand};
 const cfg = {
   paperGrain: 0.55, meshOpacity: 1, meshSize: 7,
   smallSize: 74, bigSize: 108, boldness: 0.024, captionTop: 214, captionRight: 52,
-  bandColor: L.green, bandOpacity: 0.2,
+  bandColor: B.orange, bandOpacity: 0.2,
   seriesName: '@lagwastore', stopMotionFps: 12, clickVolume: 0.09,
 };
 const hexA = (hex: string, a: number) => {
@@ -28,9 +29,23 @@ const hexA = (hex: string, a: number) => {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
 
-/* story clock = real clock (vo.wav is already tightened to 33.3s) */
-const sec = (s: number) => Math.round(s * FPS);
-const useT = (abs = 0) => useCurrentFrame() / useVideoConfig().fps + abs;
+/* story clock: every time below is written on the first cut of the voice (pauses trimmed, ×1.12).
+   The voice is now kept natural (no filtering, ×1.08, pauses trimmed less), so story ↔ real is remapped through the source take. */
+const OLD_F = 1.12;
+const OLD_CUTS: [number, number][] = [[4.229, 4.43], [7.291, 7.468], [9.603, 9.784], [10.856, 11.015], [13.405, 13.498], [19.121, 19.245], [20.665, 20.734], [23.957, 24.085], [27.128, 27.183], [28.736, 28.851], [33.08, 33.125], [35.885, 35.955]];
+const NEW_F = 1.08;
+const NEW_CUTS: [number, number][] = [[4.22, 4.423], [7.304, 7.454], [9.6, 9.794], [10.886, 11.025], [13.396, 13.508], [14.966, 15.011], [19.114, 19.255], [20.66, 20.742], [23.947, 24.096], [28.743, 28.818], [35.893, 35.965], [38.571, 38.64]];
+const expand = (x: number, cuts: [number, number][]) => {
+  for (const [a, b] of cuts) if (x >= a) x += b - a;
+  return x;
+};
+const squeeze = (x: number, cuts: [number, number][]) => x - cuts.reduce((n, [a, b]) => n + Math.max(0, Math.min(x, b) - a), 0);
+/** story seconds → real seconds */
+const toReal = (s: number) => squeeze(expand(s * OLD_F, OLD_CUTS), NEW_CUTS) / NEW_F;
+/** real seconds → story seconds */
+const fromReal = (r: number) => squeeze(expand(r * NEW_F, NEW_CUTS), OLD_CUTS) / OLD_F;
+const sec = (s: number) => Math.round(toReal(s) * FPS);
+const useT = () => fromReal(useCurrentFrame() / useVideoConfig().fps);
 const ease = Easing.bezier(0.25, 1, 0.5, 1);
 const inOut = Easing.bezier(0.65, 0, 0.35, 1);
 const p = (t: number, a: number, d: number, e = ease) => interpolate(t, [a, a + d], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: e});
@@ -38,9 +53,10 @@ const q12 = (t: number) => Math.floor(t * cfg.stopMotionFps) / cfg.stopMotionFps
 const arNum = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
 
 /* ───────── timeline (seconds in vo.wav — every word measured) ───────── */
-const BRAND_AT = 30.78; // «ناديك…» — torn green sheet; the LAGWa seal stamps on the word
-const FINAL_AT = 33.6;
-export const DURATION = 34.8;
+const BRAND_AT = 30.78; // «ناديك…» — torn black sheet; the LAGWa logo stamps on the word
+const FINAL_AT = 99; // no separate final card — the brand sheet holds to the end
+const VO_END = 33.31;
+export const DURATION = Math.round((toReal(VO_END) + 0.4) * 100) / 100;
 
 /* ───────── captions: each group = small row(s) + big row(s); words land on the voice ───────── */
 type Word = {w: string; t: number};
@@ -83,28 +99,17 @@ const Paper: React.FC<{color?: string}> = ({color = C.paper}) => (
   </AbsoluteFill>
 );
 
-/* ───────── the LAGWa wordmark (lettered — «لقوّه» over LAGWa) ───────── */
-const Wordmark: React.FC<{size: number; color: string; sub?: string}> = ({size, color, sub}) => (
-  <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1}}>
-    <div dir="rtl" style={{fontFamily: LOGO, fontWeight: 700, fontSize: size, color, lineHeight: 1.1}}>لقوّه</div>
-    <div style={{fontFamily: 'serif', fontSize: size * 0.16, letterSpacing: size * 0.09, color: sub ?? color, marginTop: size * 0.02, paddingLeft: size * 0.09}}>LAGWa</div>
-  </div>
+/* ───────── the LAGWa logo (from the identity PDF) ───────── */
+const LOGO_R = 870 / 931;
+const Logo: React.FC<{w: number; light?: boolean}> = ({w, light}) => (
+  <Img src={staticFile(`brand/logo-${light ? 'cream' : 'black'}.png`)} style={{width: w, height: w * LOGO_R, display: 'block'}} />
 );
-/** round seal: cream disc, green ring, the wordmark inside */
-const Seal: React.FC<{t: number; at: number; size: number; spin?: boolean}> = ({t, at, size, spin = true}) => {
-  const k = p(t, at, 0.7, Easing.bezier(0.34, 1.4, 0.64, 1));
-  return (
-    <div style={{width: size, height: size, borderRadius: '50%', background: L.cream, border: `${size * 0.03}px solid ${L.green}`, boxShadow: `inset 0 0 0 ${size * 0.035}px ${L.cream}, inset 0 0 0 ${size * 0.045}px ${L.green}`, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: Math.min(1, k * 2), transform: `scale(${1.6 - 0.6 * k}) rotate(${(1 - k) * -120 + (spin ? (t - at) * 4 : 0)}deg)`}}>
-      <Wordmark size={size * 0.36} color={L.green} sub={INK} />
-    </div>
-  );
-};
 
 /* ───────── frame chrome: wordmark top-right, handle top-left ───────── */
 const Chrome: React.FC<{light?: boolean}> = ({light}) => (
   <>
-    <div style={{position: 'absolute', right: 56, top: 74}}>
-      <Wordmark size={92} color={light ? C.beige : L.green} sub={light ? C.beige : INK} />
+    <div style={{position: 'absolute', right: 56, top: 70}}>
+      <Logo w={150} light={light} />
     </div>
     <div style={{position: 'absolute', left: 64, top: 106, fontFamily: EN, fontWeight: 700, fontSize: 34, color: light ? C.beige : C.black, opacity: 0.85}}>
       {cfg.seriesName}
@@ -175,8 +180,8 @@ const groupRows = (g: number): Row[] => {
   return [...d.small.map((r) => ({ws: toWords(r), size: cfg.smallSize})), ...d.big.map((r) => ({ws: toWords(r), size: cfg.bigSize, bold: true}))];
 };
 const rowTimes = () => GROUPS.flatMap((_, g) => groupRows(g).map(rowAt));
-const Captions: React.FC<{abs?: number}> = ({abs = 0}) => {
-  const t = useT(abs);
+const Captions: React.FC = () => {
+  const t = useT();
   const g = GROUPS.findIndex((_, i) => t >= gStart(i) && t < gEnd(i));
   if (g < 0) return null;
   const d = GROUPS[g];
@@ -187,7 +192,7 @@ const Captions: React.FC<{abs?: number}> = ({abs = 0}) => {
   return (
     <div style={{position: 'absolute', right: cfg.captionRight, left: 40, top: cfg.captionTop, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10, opacity: 1 - ko, transform: `translateY(${ko * -26}px)`, filter: ko > 0 ? `blur(${ko * 7}px)` : undefined}}>
       {groupRows(g).map((r, i) => (
-        <BandRow key={i} t={t} r={r} hl={d.hl} color={light ? C.beige : C.black} band={d.band ? hexA(cfg.bandColor, cfg.bandOpacity) : undefined} accent={light ? L.gold : C.red} />
+        <BandRow key={i} t={t} r={r} hl={d.hl} color={light ? C.beige : C.black} band={d.band ? hexA(cfg.bandColor, cfg.bandOpacity) : undefined} accent={C.red} />
       ))}
     </div>
   );
@@ -202,7 +207,7 @@ const MEDIA: Media[] = [
   {at: 8.12, len: 1.2, src: 'mannequin.jpg', zoom: 1.05, pos: '50% 40%'}, // بدينا بالأهلي
   {at: 9.32, len: 1.1, src: 'sleeve1.jpg', zoom: 1.05}, // بنقشة كأنها
   {at: 10.42, len: 0.87, src: 'fabric.jpg', zoom: 1.05}, // مرسومة باليد
-  {at: 16.22, len: 1.54, src: 'react1.mp4', kind: 'vid'}, // لأنه مو بس للملعب — reaction
+  {at: 16.22, len: 1.54, src: 'react2.mp4', kind: 'vid'}, // لأنه مو بس للملعب — reaction
   {at: 17.76, len: 2.71, src: 'street.jpg', zoom: 1.02, pos: '50% 30%'}, // رياضي وكاجوال، تلبسه في طلعاتك اليومية
   {at: 24.49, len: 0.74, src: 'ahli.jpg', zoom: 1.32, bg: WHITE}, // وصار عندنا
   {at: 25.23, len: 0.63, src: 'hilal.jpg', zoom: 1.32, bg: WHITE},
@@ -226,22 +231,12 @@ const Photo: React.FC<{t: number; m: Media}> = ({t, m}) => {
 const Tweet: React.FC<{t: number}> = ({t}) => {
   const z = 1 + 0.12 * p(t, 2.15, 0.45, inOut);
   const hk = p(t, 2.25, 0.3);
-  const cnt = Math.round(interpolate(t, [2.25, 2.85], [0, 1000000], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease}));
-  const pill = p(t, 2.25, 0.3, Easing.bezier(0.34, 1.6, 0.64, 1));
   return (
     <AbsoluteFill style={{background: WHITE}}>
       <AbsoluteFill style={{transform: `scale(${z})`, transformOrigin: '50% 93%'}}>
         <Img src={staticFile('photos/tweet.jpg')} style={{position: 'absolute', left: 0, top: -20, width: 960}} />
-        <div style={{position: 'absolute', left: 937 - 492 * hk, top: 1016, width: 492 * hk, height: 46, background: hexA(L.gold, 0.55), mixBlendMode: 'multiply', borderRadius: 6}} />
+        <div style={{position: 'absolute', left: 937 - 492 * hk, top: 1016, width: 492 * hk, height: 46, background: hexA(B.orange, 0.4), mixBlendMode: 'multiply', borderRadius: 6}} />
       </AbsoluteFill>
-      {t >= 2.25 && (
-        <div style={{position: 'absolute', left: 0, right: 0, top: 110, display: 'flex', justifyContent: 'center'}}>
-          <div style={{background: L.green, color: L.cream, borderRadius: 60, padding: '14px 44px 18px', display: 'flex', alignItems: 'center', gap: 22, transform: `scale(${0.4 + 0.6 * pill}) rotate(${-4 + 4 * pill}deg)`, boxShadow: '0 14px 26px rgba(0,0,0,.25)', border: `5px solid ${INK}`}}>
-            <span style={{fontFamily: EN, fontWeight: 700, fontSize: 80}}>{cnt.toLocaleString('en-US')}</span>
-            <span dir="rtl" style={{fontFamily: AR, fontSize: 64}}>مشاهدة</span>
-          </div>
-        </div>
-      )}
     </AbsoluteFill>
   );
 };
@@ -292,27 +287,27 @@ const BrandScene: React.FC<{t: number}> = ({t}) => {
   const hit = t >= S - 0.08 && t < S + 0.09 ? 1 : 0;
   const push = 1 + Math.max(0, t - A) * 0.025;
   const word = p(t, S + 0.15, 0.4, ease);
-  const SZ = 400;
+  const SZ = 460;
   return (
     <AbsoluteFill>
       <AbsoluteFill style={{transform: `scale(${push}) translateY(${hit * 6}px)`}}>
         <svg width={W} height={H + 80} style={{position: 'absolute', left: 0, top: (1 - rise) * (H + 140) - 40, transform: `rotate(${(1 - rise) * -4}deg)`, filter: 'drop-shadow(0 -14px 24px rgba(30,26,22,.3))'}}>
-          <path d={TORN} fill={L.green} />
-          <path d={TORN} fill="none" stroke={C.beige} strokeOpacity={0.35} strokeWidth={3} />
+          <path d={TORN} fill={B.black} />
+          <path d={TORN} fill="none" stroke={B.orange} strokeOpacity={0.6} strokeWidth={4} />
         </svg>
         <svg width={W} height={H} style={{position: 'absolute', inset: 0}}>
           {Array.from({length: 12}, (_, i) => {
             const a = (i / 12) * Math.PI * 2;
-            const r1 = 250, r2 = 330 + (i % 2) * 40;
-            return <Ink key={i} t={t} at={S - 0.04} dur={0.25} w={7} color={i % 3 === 0 ? L.gold : C.beige} d={`M${540 + Math.cos(a) * r1} ${1060 + Math.sin(a) * r1} L${540 + Math.cos(a) * r2} ${1060 + Math.sin(a) * r2}`} />;
+            const r1 = 340, r2 = 420 + (i % 2) * 40;
+            return <Ink key={i} t={t} at={S - 0.04} dur={0.25} w={7} color={i % 3 === 0 ? B.orange : C.beige} d={`M${540 + Math.cos(a) * r1} ${1060 + Math.sin(a) * r1} L${540 + Math.cos(a) * r2} ${1060 + Math.sin(a) * r2}`} />;
           })}
         </svg>
         {t >= S - 0.08 && (
-          <div style={{position: 'absolute', left: 540 - SZ / 2, top: 1060 - SZ / 2, transform: `scale(${2.2 - 1.2 * stamp}) rotate(${(1 - stamp) * -50}deg)`, opacity: Math.min(1, stamp * 3), filter: `drop-shadow(0 ${16 * stamp}px 20px rgba(0,0,0,.35))`}}>
-            <Seal t={t} at={S - 0.08} size={SZ} spin={false} />
+          <div style={{position: 'absolute', left: 540 - SZ / 2, top: 1060 - (SZ * LOGO_R) / 2, transform: `scale(${2.2 - 1.2 * stamp}) rotate(${(1 - stamp) * -50}deg)`, opacity: Math.min(1, stamp * 3), filter: `drop-shadow(0 ${16 * stamp}px 20px rgba(0,0,0,.35))`}}>
+            <Logo w={SZ} light />
           </div>
         )}
-        <div style={{position: 'absolute', left: 0, right: 0, top: 1400, textAlign: 'center', fontFamily: EN, fontWeight: 700, fontSize: 52, color: L.gold, clipPath: `inset(-10% 0 -10% ${(1 - word) * 100}%)`, transform: `translateY(${(1 - word) * 20}px)`}}>
+        <div style={{position: 'absolute', left: 0, right: 0, top: 1560, textAlign: 'center', fontFamily: EN, fontWeight: 700, fontSize: 52, color: B.orange, clipPath: `inset(-10% 0 -10% ${(1 - word) * 100}%)`, transform: `translateY(${(1 - word) * 20}px)`}}>
           @lagwastore
         </div>
         <Chrome light />
@@ -324,8 +319,7 @@ const BrandScene: React.FC<{t: number}> = ({t}) => {
 
 /* ───────── hand-drawn scenes ───────── */
 const Disc: React.FC<{t: number; at: number; color: string; cx?: number; cy?: number; r?: number}> = ({t, at, color, cx = 540, cy = 1260, r = 420}) => {
-  const k = p(q12(t), at, 0.35, Easing.bezier(0.34, 1.4, 0.64, 1));
-  return <circle cx={cx} cy={cy} r={r * k} fill={color} />;
+  return q12(t) >= at ? <circle cx={cx} cy={cy} r={r} fill={color} /> : null;
 };
 const Label: React.FC<{t: number; at: number; x: number; y: number; text: string; color?: string; size?: number}> = ({t, at, x, y, text, color = INK, size = 78}) =>
   q12(t) >= at ? (
@@ -347,8 +341,7 @@ const Stamp: React.FC<{t: number; at: number; x: number; y: number; text: string
 const Pop: React.FC<{t: number; at: number; x: number; y: number; s?: number; children: React.ReactNode}> = ({t, at, x, y, s = 1, children}) => {
   const tq = q12(t);
   if (tq < at) return null;
-  const k = p(tq, at, 0.25, Easing.bezier(0.34, 1.6, 0.64, 1));
-  return <g transform={`translate(${x} ${y}) scale(${s * k})`}>{children}</g>;
+  return <g transform={`translate(${x} ${y}) scale(${s})`}>{children}</g>;
 };
 const MINI = [
   {body: L.green, trim: L.cream}, {body: L.blue, trim: L.white}, {body: INK, trim: L.gold}, {body: L.red, trim: L.white},
@@ -364,23 +357,23 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
         {t >= 3.73 && t < 6.25 && (
           // كل شي بدأ من تيشيرت باريس بنسخة ديور — the Eiffel tower and the toile shirt
           <g>
-            <Disc t={t} at={3.73} color={L.navy} />
+            <Disc t={t} at={3.73} color={B.black} />
             <g transform="translate(345 1560)"><Eiffel t={t} at={4.3} c={L.cream} /></g>
             <Pop t={t} at={4.68} x={690} y={1240} s={0.85}><Shirt t={t} at={4.68} body={L.cream} trim={L.navy} pattern={L.navy} seed="paris" /></Pop>
-            <Stamp t={t} at={5.96} x={690} y={1560} text="ديور" w={300} color={L.navy} rot={8} />
+            <Stamp t={t} at={5.96} x={690} y={1560} text="ديور" w={300} color={B.black} rot={8} />
             {[{x: 230, y: 1000}, {x: 860, y: 980}, {x: 880, y: 1450}].map((s, i) => (
-              <Sparkle key={i} t={t} at={5.03 + i * 0.08} x={s.x} y={s.y} r={28} c={L.gold} />
+              <Sparkle key={i} t={t} at={5.03 + i * 0.08} x={s.x} y={s.y} r={28} c={B.orange} />
             ))}
           </g>
         )}
         {t >= 6.25 && t < 8.12 && (
           // فقلنا: ليش مو لأنديتنا؟ — the question, then our clubs' colours
           <g>
-            <Disc t={t} at={6.25} color={L.gold} />
+            <Disc t={t} at={6.25} color={B.orange} />
             {tq >= 6.45 && (
               <g transform={`translate(540 ${tq >= 7.48 ? 960 : 1180}) rotate(-4) scale(${tq >= 7.48 ? 0.7 : 1})`}>
                 <path d="M-170 -110 Q-170 -150 -130 -150 L130 -150 Q170 -150 170 -110 L170 60 Q170 100 130 100 L-10 100 L-70 160 L-60 100 L-130 100 Q-170 100 -170 60 Z" fill={L.cream} stroke={INK} strokeWidth={8} strokeLinejoin="round" />
-                <text x={0} y={50} fontFamily={AR} fontSize={tq >= 7.23 ? 200 : 120} fill={L.green} textAnchor="middle">{tq >= 7.23 ? '؟' : '…'}</text>
+                <text x={0} y={50} fontFamily={AR} fontSize={tq >= 7.23 ? 200 : 120} fill={B.black} textAnchor="middle">{tq >= 7.23 ? '؟' : '…'}</text>
               </g>
             )}
             {[{x: 300, c: MINI[0]}, {x: 540, c: MINI[1]}, {x: 780, c: MINI[2]}].map((s, i) => (
@@ -393,10 +386,10 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
         {t >= 11.29 && t < 12.6 && (
           // نزّلناه قبل شهرين — a calendar, two pages torn off
           <g>
-            <Disc t={t} at={11.29} color={L.gold} />
+            <Disc t={t} at={11.29} color={B.sand} />
             <g transform="translate(540 1270)">
               <Ink t={t} at={11.35} dur={0.3} w={9} fill={L.cream} d="M-210 -200 L210 -200 L210 230 L-210 230 Z" />
-              {tq >= 11.5 && <rect x={-206} y={-196} width={412} height={100} fill={L.red} />}
+              {tq >= 11.5 && <rect x={-206} y={-196} width={412} height={100} fill={B.orange} />}
               {[-120, 0, 120].map((x) => (tq >= 11.5 ? <rect key={x} x={x - 12} y={-236} width={24} height={70} rx={12} fill={INK} /> : null))}
               {Array.from({length: 20}, (_, i) =>
                 tq >= 11.55 + i * 0.015 ? <rect key={i} x={-170 + (i % 5) * 72} y={-60 + Math.floor(i / 5) * 66} width={44} height={40} rx={8} fill={INK} opacity={0.22} /> : null,
@@ -416,7 +409,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
             const SP = [{x: 250, y: 1000}, {x: 830, y: 1010}, {x: 210, y: 1300}, {x: 870, y: 1310}, {x: 300, y: 1560}, {x: 780, y: 1570}];
             return (
               <g>
-                <Disc t={t} at={12.6} color={L.green} />
+                <Disc t={t} at={12.6} color={B.black} />
                 {SP.map((s, i) => (
                   <Pop key={i} t={t} at={13.85 + i * 0.15} x={s.x} y={s.y} s={0.42}><Parcel t={t} at={13.85 + i * 0.15} /></Pop>
                 ))}
@@ -424,7 +417,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
                   <text x={540} y={1340} fontFamily={AR} fontSize={300} fill={L.cream} textAnchor="middle" style={{WebkitTextStroke: `4px ${L.cream}`}}>{arNum(n)}</text>
                 )}
                 <Label t={t} at={14.85} x={540} y={1470} text="طلب" color={L.cream} size={96} />
-                <Stamp t={t} at={15.42} x={540} y={1660} text="شهر واحد" w={460} color={L.red} rot={-8} />
+                <Stamp t={t} at={15.42} x={540} y={1660} text="شهر واحد" w={460} color={B.orange} rot={-8} />
               </g>
             );
           })()
@@ -436,7 +429,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
             const cells = Array.from({length: 16}, (_, i) => ({x: 270 + (i % 4) * 180, y: 960 + Math.floor(i / 4) * 190, c: MINI[(i * 3) % MINI.length]}));
             return (
               <g>
-                <Disc t={t} at={20.47} color={L.gold} />
+                <Disc t={t} at={20.47} color={B.sand} />
                 {cells.map((s, i) =>
                   i === PICK ? null : (
                     <g key={i} opacity={1 - pick * 0.7} style={{filter: pick > 0 ? `grayscale(${pick})` : undefined}}>
@@ -449,9 +442,9 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
                 <Pop t={t} at={21.27 + ((PICK * 7) % 16) * 0.06} x={cells[PICK].x + (540 - cells[PICK].x) * pick} y={cells[PICK].y + (1260 - cells[PICK].y) * pick} s={0.32 + pick * 0.68}>
                   <Shirt t={t} at={21.27} body={L.green} trim={L.cream} pattern={L.cream} seed="pick" />
                 </Pop>
-                <Ink t={t} at={23.51} dur={0.4} w={12} color={L.red} d="M540 990 C 820 990 830 1520 540 1530 C 250 1530 240 1000 560 980" />
+                <Ink t={t} at={23.51} dur={0.4} w={12} color={B.orange} d="M540 990 C 820 990 830 1520 540 1530 C 250 1530 240 1000 560 980" />
                 {[{x: 260, y: 1020}, {x: 830, y: 1060}, {x: 840, y: 1500}].map((s, i) => (
-                  <Sparkle key={i} t={t} at={24.15 + i * 0.05} x={s.x} y={s.y} r={34} c={L.cream} />
+                  <Sparkle key={i} t={t} at={24.15 + i * 0.05} x={s.x} y={s.y} r={34} c={B.orange} />
                 ))}
               </g>
             );
@@ -464,7 +457,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
             const bump = Math.floor(t * 12) % 2 ? 3 : 0;
             return (
               <g>
-                <Disc t={t} at={28.31} color={L.green} />
+                <Disc t={t} at={28.31} color={B.black} />
                 <g transform={`translate(${x} ${1500 - bump})`}>
                   <Truck t={t} at={28.31} c={L.red} />
                   {tq >= 30.3 && (
@@ -472,7 +465,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
                   )}
                 </g>
                 <Pop t={t} at={29.73} x={540} y={1100} s={0.6}><Parcel t={t} at={29.73} /></Pop>
-                <Stamp t={t} at={28.87} x={540} y={900} text="مجاني" w={360} color={L.red} rot={-8} />
+                <Stamp t={t} at={28.87} x={540} y={900} text="مجاني" w={360} color={B.orange} rot={-8} />
                 <Ink t={t} at={28.6} dur={0.25} w={8} color={L.cream} d="M880 1380 L1000 1380 M900 1440 L1040 1440 M880 1320 L960 1320" />
               </g>
             );
@@ -483,37 +476,9 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
   );
 };
 
-/* ───────── final stamp (no waves) ───────── */
-const Final: React.FC = () => {
-  const t = useCurrentFrame() / FPS;
-  return (
-    <AbsoluteFill>
-      <Paper color={L.green} />
-      <div style={{position: 'absolute', left: W / 2 - 200, top: H / 2 - 460}}>
-        <Seal t={t} at={0} size={400} />
-      </div>
-      <div style={{position: 'absolute', left: 0, right: 0, top: H / 2 + 110, textAlign: 'center', fontFamily: EN, fontWeight: 700, fontSize: 46, color: L.gold, visibility: t > 0.5 ? 'visible' : 'hidden'}}>@lagwastore</div>
-    </AbsoluteFill>
-  );
-};
-
-/** hand-pulled paper wipe between big sections */
-const Wipe: React.FC<{at: number; color: string}> = ({at, color}) => {
-  const t = useT();
-  const k = interpolate(q12(t), [at - 0.3, at, at + 0.3], [-1, 0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  if (k <= -1 || k >= 1) return null;
-  return <AbsoluteFill style={{background: color, transform: `translateX(${k * -1100}px)`, boxShadow: '0 0 40px rgba(0,0,0,.3)'}} />;
-};
-
 export const Film: React.FC = () => (
   <AbsoluteFill style={{background: C.paper}}>
-    <Sequence durationInFrames={sec(FINAL_AT)}>
-      <Story />
-    </Sequence>
-    <Sequence from={sec(FINAL_AT)}>
-      <Final />
-    </Sequence>
-    <Wipe at={FINAL_AT} color={L.cream} />
+    <Story />
 
     <Audio src={staticFile('media/vo.wav')} />
     {rowTimes()
