@@ -204,6 +204,7 @@ const WHITE = '#FFFFFF';
 const MEDIA: Media[] = [
   {at: 0, len: 1.71, src: 'ahli.jpg', zoom: 1.32, bg: WHITE}, // تيشيرت الأهلي هذا
   {at: 1.71, len: 2.02, src: 'tweet.jpg', kind: 'tweet', bg: WHITE}, // جاب حول المليون مشاهدة في إكس
+  {at: 3.73, len: 2.52, src: 'paris.jpg', zoom: 1.3, bg: WHITE}, // كل شي بدأ من تيشيرت باريس بنسخة ديور
   {at: 8.12, len: 1.2, src: 'mannequin.jpg', zoom: 1.05, pos: '50% 40%'}, // بدينا بالأهلي
   {at: 9.32, len: 1.1, src: 'sleeve1.jpg', zoom: 1.05}, // بنقشة كأنها
   {at: 10.42, len: 0.87, src: 'fabric.jpg', zoom: 1.05}, // مرسومة باليد
