@@ -16,7 +16,7 @@ export const H = 1920;
 export const FPS = 30;
 /** story clock = real clock (the voice keeps its natural pace; only the long pauses are tightened) */
 export const F = 1; // the voice keeps its natural pace
-export const DURATION = 37.1;
+export const DURATION = 34.0;
 const sec = (s: number) => Math.round(s * FPS);
 const useT = () => useCurrentFrame() / useVideoConfig().fps;
 /** story clock (scene timings below are written on it) */
@@ -29,9 +29,9 @@ const q12 = (t: number) => Math.floor(t * cfg.stopMotionFps) / cfg.stopMotionFps
 
 const VO_AT = 0;
 const SHIFT = 0;
-const BRAND_AT = 29.36; // «وفي عقد الوفاء» — the doors of the crest swing open
-const BRAND_END = 30.66;
-const END_AT = 32.84; // «صوّر الباب اللي تبيه…» — logo + WhatsApp
+const BRAND_AT = 29.4; // «عقد الوفاء» — the doors of the crest swing open
+const END_AT = 30.74; // «غرفتك تستاهل» — logo + WhatsApp
+const BRAND_END = END_AT;
 
 /* ───────── voice-over windows (pauses measured in vo.wav) → captions ───────── */
 const WIN = (i: number): [number, number, string] => {
@@ -41,11 +41,10 @@ const WIN = (i: number): [number, number, string] => {
 type Word = {w: string; t: number};
 /** real word starts from the transcript (+0.06 s lead-in); used when the line's word count is unchanged */
 const WT: number[][] = [
-  [0.06, 0.34, 0.56, 0.98], [1.24, 1.5, 2.08], [3.14, 3.5, 3.82, 4.08], [4.82, 5.48, 5.92, 6.14], [6.82, 7.12, 7.72, 8.02],
-  [8.88, 9.24, 9.46, 10.1], [10.52, 10.74, 11.42, 11.84, 12.24, 12.72, 12.9, 13.04], [13.78], [14.68, 14.92, 15.26],
-  [16.1, 16.5, 17.02, 17.2], [18.0, 18.36], [19.02, 19.44, 20.22, 20.4, 20.64], [21.28, 21.52, 21.84, 22.06, 22.82, 23.14],
-  [23.9, 24.08, 24.48, 24.78], [25.34, 25.8, 26.22, 26.52, 26.88, 27.0], [27.7, 27.96, 28.5, 28.72], [29.38, 29.6, 29.82],
-  [30.64, 31.02, 31.28, 31.78, 32.04, 32.22], [32.86, 33.16, 33.44, 33.64], [34.2, 34.7, 35.02, 35.24],
+  [0.0, 0.5, 0.82, 1.3], [2.06, 2.72, 2.86], [3.62, 4.32, 4.88, 5.04], [5.6, 5.92, 6.22], [6.96, 7.34], [7.9, 8.16, 8.36, 8.58],
+  [9.34, 9.74], [10.38, 10.96, 11.14], [11.74, 12.14, 12.42], [13.04], [13.82, 14.6, 15.2], [15.84, 16.34, 16.94, 17.58],
+  [18.5, 18.98, 19.42, 19.6, 19.9], [20.58, 20.82, 21.34, 21.56], [23.16, 23.88, 24.02, 24.38], [24.8, 24.92, 25.04],
+  [26.1, 26.5, 27.16, 27.68, 27.88], [28.4, 28.74, 28.92, 29.06], [29.52, 30.12], [30.82, 31.46],
 ].map((r) => r.map((x) => x + 0.06));
 /** words timed across the window by length; «|» in the text breaks the row */
 const words = (i: number): Word[] => {
@@ -70,10 +69,10 @@ const splitRows = (ws: Word[]): Word[][] => {
 /** Siyaq layout: a small context line over a big line; the group hard-cuts to the next */
 const GROUPS: {small: number[]; big: number[]}[] = [
   {small: [0], big: [1, 2]},
-  {small: [3], big: [4]},
-  {small: [5], big: [6]},
-  {small: [7], big: [8]},
-  {small: [9], big: [10, 11]},
+  {small: [3], big: [4, 5]},
+  {small: [6], big: [7]},
+  {small: [8], big: [9]},
+  {small: [10], big: [11]},
   {small: [12], big: [13]},
   {small: [14], big: [15]},
   {small: [16], big: [17]},
@@ -237,19 +236,22 @@ const QBubble: React.FC<{t: number; at: number; x: number; y: number; r: number;
 // Al-Wafaa's own work only ever shows up on the good side of the story.
 // [start, length, photo, push-in origin, zoom]
 const PHOTOS: [number, number, string, string, number][] = [
-  [3.16, 1.62, 'door-veneer', '50% 22%', 1.35], // وباب يعيش معك سنين؟ — the walnut chevron, close
-  [13.76, 2.26, 'door-white', '55% 45%', 1.04], // والثاني ولا كأنه انلمس — the finished white panel door
-  [18.0, 1.0, 'factory', '40% 55%', 1.04], // خشب ناشف — raw solid-wood doors in the workshop
-  [23.9, 1.42, 'lobby', '46% 74%', 1.55], // خل نجار يشوف وضعه — their craftsman at work
-  [25.36, 2.34, 'door-veneer', '50% 40%', 1.04], // واختار دايم باب تعرف وش داخله — the walnut chevron door
-  [30.66, 2.18, 'lobby', '45% 50%', 1.04], // نهتم باللي داخل قبل اللي برا — a finished wood interior
+  [10.9, 0.84, 'factory', '40% 55%', 1.04], // للمصنع
+  [15.8, 0.54, 'headwall', '35% 55%', 1.1], // خلفية
+  [16.34, 0.6, 'bed', '30% 70%', 1.1], // سرير
+  [16.94, 0.64, 'wardrobe', '55% 50%', 1.05], // دولاب
+  [17.58, 0.92, 'stool', '50% 60%', 1.05], // تسريحة
+  [23.1, 2.94, 'maps', '50% 50%', 1.0], // وتقييمنا في قوقل ماب ٤،٩ — the real listing
 ];
-/** [start, length, clip, from] — the «what is this?!» reaction on the squeaking door */
-const CLIPS: [number, number, string, number][] = [[11.44, 2.3, 'react', 0.1]];
+/** [start, length, clip, from] */
+const CLIPS: [number, number, string, number][] = [
+  [13.78, 2.02, 'room', 0.2], // وهذي نفس الغرفة
+  [18.46, 2.1, 'dance', 0.2], // كلها تفصيل على مقاس غرفتك — a happy little dance
+];
 const inCard = (t: number) => [...PHOTOS, ...CLIPS].some(([a, l]) => t >= a && t < a + l);
 const inBrand = (t: number) => t >= BRAND_AT && t < BRAND_END;
 /** paper: normal → hot summer tint on «أول صيف» → back to normal */
-const paperAt = (t: number) => interpolateColors(t, [8.8, 9.2, 13.2, 13.7], [C.paper, cfg.cold, cfg.cold, C.paper]);
+const paperAt = (t: number) => interpolateColors(t, [5.4, 5.7, 9.1, 9.3], [C.paper, cfg.cold, cfg.cold, C.paper]);
 
 const Story: React.FC = () => {
   const t = useST();
@@ -270,7 +272,7 @@ const Story: React.FC = () => {
             const k = (t - a) / l;
             return (
               <AbsoluteFill key={a}>
-                <Img src={staticFile(`photos/${src}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover', filter: 'saturate(.95) contrast(1.04)', transform: `scale(${z + k * 0.08})`, transformOrigin: o}} />
+                <Img src={staticFile(`photos/${src}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover', filter: 'saturate(.95) contrast(1.04)', transform: src === 'maps' ? undefined : `scale(${z + k * 0.08})`, transformOrigin: o}} />
               </AbsoluteFill>
             );
           })}
@@ -456,192 +458,174 @@ const Sun: React.FC<{t: number; at: number}> = ({t, at}) => {
   );
 };
 
+/* ───────── bedroom pieces ───────── */
+const WALL = '#E4DDD0';
+const WALNUT = '#6B4226';
+const TRIM = '#5E6B45';
+const RD = '#9A3B2A';
+const R = (x: number, y: number, w: number, h: number) => `M${x} ${y} L${x + w} ${y} L${x + w} ${y + h} L${x} ${y + h} Z`;
+/** a bed seen from the foot: upholstered headboard, mattress, base with a green trim */
+const Bed: React.FC<{t: number; at: number; x: number; w?: number; floor?: number}> = ({t, at, x, w = 520, floor = 1720}) => (
+  <g>
+    <Ink t={t} at={at} d={R(x - w / 2 + 30, floor - 330, w - 60, 200)} fill="#C9C5BD" />
+    <Ink t={t} at={at + 0.06} d={R(x - w / 2, floor - 130, w, 130)} fill="#DCD5C7" />
+    <Ink t={t} at={at + 0.1} d={R(x - w / 2 + 12, floor - 190, w - 24, 66)} fill="#FBF8F2" />
+    <Ink t={t} at={at + 0.14} d={R(x - w / 2, floor - 70, w, 16)} fill={TRIM} />
+  </g>
+);
+const Wall: React.FC<{t: number; at: number; color?: string}> = ({t, at, color = WALL}) => (
+  <g>
+    <Ink t={t} at={at} d={R(140, 940, 800, 780)} fill={color} />
+    <Ink t={t} at={at} d="M60 1720 L1020 1720" w={10} />
+  </g>
+);
+const Slats: React.FC<{t: number; at: number; step?: number}> = ({t, at, step = 0.06}) => (
+  <g>
+    {Array.from({length: 8}, (_, i) => (
+      <g key={i}>
+        <Ink t={t} at={at + i * step} d={R(140 + i * 100, 1180, 100, 540)} fill={i % 2 ? WALNUT : '#7A4C2C'} />
+        {q12(t) >= at + i * step && <Grain x={140 + i * 100} y={1180} w={100} h={540} n={5} c="#4E2E18" seed={'sl' + i} />}
+      </g>
+    ))}
+    {q12(t) >= at + 8 * step && <rect x={140} y={1166} width={800} height={14} fill="#FFE9B8" style={{filter: 'drop-shadow(0 0 14px #FFD98A)'}} />}
+  </g>
+);
+
 /* ───────── hand-drawn scenes ───────── */
 const DrawScenes: React.FC<{t: number}> = ({t}) => {
   const tq = q12(t);
-  const S2 = WIN(3)[0] - 0.08, S3 = WIN(5)[0] - 0.08, S4 = wordAt(6, 0) - 0.04;
-  const S6 = WIN(9)[0] - 0.12, S8 = WIN(11)[0] - 0.06, S9 = WIN(12)[0] - 0.1, S10 = WIN(13)[0] - 0.06, S12 = WIN(15)[0] - 0.06;
-  const shake = (ts: number[], amp = 5) => (ts.some((x) => tq >= x && tq < x + 2 / 12) ? (Math.floor(tq * 12) % 2 ? amp : -amp) : 0);
+  const w = (i: number, k: number) => wordAt(i, k);
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: 'absolute', inset: 0}}>
       <PaperDefs />
       <g transform="translate(540 1760) scale(1.2) translate(-540 -1760)">
-      {t < S2 && (
-        // تدري وش الفرق بين باب يتقشر بسنتين وباب يعيش معك سنين؟ — two doors; the left one peels
-        <Boil t={t} seed="s1">
-          <Ink t={t} at={-1} d="M60 1720 L1020 1720" w={10} />
-          <DoorInk id="a" cheap t={t} at={-1} x={320} top={1060} peel={wordAt(1, 1)} />
-          <DoorInk id="b" t={t} at={-1} x={760} top={1060} shine={wordAt(2, 1)} />
-          <Label t={t} at={wordAt(1, 2)} x={320} y={1000} text="سنتين" color="#9A3B2A" />
-          <Label t={t} at={wordAt(2, 3)} x={760} y={1000} text="سنين" color={WOOD_D} />
-          <Sparkles t={t} at={wordAt(2, 3)} n={5} x0={640} x1={940} y0={1060} y1={1640} />
-          {tq >= wordAt(1, 0) && <text x={540} y={1440} fontFamily={EN} fontWeight={700} fontSize={70} fill={INK} textAnchor="middle">VS</text>}
-        </Boil>
-      )}
-      {t >= S2 && t < S3 && (
-        // بالبداية تحسبهم نفس الشي، نفس اللون ونفس اللمعة — twins, an «=», same swatch, same shine
-        <Boil t={t} seed="s2">
-          <Ink t={t} at={S2 - 1} d="M60 1720 L1020 1720" w={10} />
-          <DoorInk id="c" cheap t={t} at={S2 - 1} x={300} top={1000} shine={wordAt(4, 3)} />
-          <DoorInk id="d" cheap t={t} at={S2 - 1} x={780} top={1000} shine={wordAt(4, 3) + 0.08} />
-          <Pop t={t} at={wordAt(3, 2)} x={540} y={1300}>
-            <circle r={62} fill={C.beige} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-            <path d="M-30 -14 L30 -14 M-30 14 L30 14" stroke={INK} strokeWidth={11} strokeLinecap="round" />
-          </Pop>
-          {[300, 780].map((x, i) => (
-            <Pop key={x} t={t} at={wordAt(4, 1) + i * 0.06} x={x} y={1640} r={i ? 3 : -3}>
-              <rect x={-90} y={-38} width={180} height={76} rx={14} fill={FACE} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-              <rect x={-70} y={-22} width={44} height={44} rx={8} fill={CHEAP} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-              <path d="M-8 -6 L60 -6 M-8 10 L40 10" stroke={INK} strokeWidth={5} strokeLinecap="round" />
+      {t < w(3, 0) - 0.1 && (
+        // غرفة نومك تحسها عادية… المشكلة مو بالسرير، المشكلة بالجدار اللي وراه
+        <Boil t={t} seed="d1">
+          <Wall t={t} at={-1} />
+          <Bed t={t} at={-1} x={540} />
+          {tq >= w(2, 1) && <rect x={160} y={960} width={760} height={420} rx={10} fill="none" stroke={RD} strokeWidth={9} strokeDasharray="34 20" />}
+          {tq < w(2, 1) && <Label t={t} at={w(0, 3)} x={540} y={1150} text="عادية" size={86} color="#8F8A82" />}
+          {tq >= w(1, 0) && (
+            <Pop t={t} at={tq < w(2, 1) ? w(1, 0) : w(2, 1)} x={tq < w(2, 1) ? 620 : 640} y={tq < w(2, 1) ? 1480 : 1110} r={-8}>
+              <circle r={100} fill="#FFF8E8" fillOpacity={0.35} stroke={INK} strokeWidth={9} />
+              <path d="M72 72 L150 150" stroke={INK} strokeWidth={24} strokeLinecap="round" />
             </Pop>
-          ))}
-          <Sparkles t={t} at={wordAt(4, 3) + 0.1} n={8} y0={1000} y1={1620} />
+          )}
+          <Label t={t} at={w(2, 1)} x={380} y={1160} text="الجدار" size={80} color={RD} />
         </Boil>
       )}
-      {t >= S3 && t < S4 && (
-        // وبعد أول صيف واحد — a hot sun stamps in, heat waves rise
-        <Boil t={t} seed="s3">
-          <g transform="translate(540 1150)"><Sun t={t} at={S3} /></g>
-          {tq >= S3 + 0.3 && [380, 540, 700].map((x, i) => (
-            <path key={x} d={`M${x} ${1700 - ((tq - S3) * 120 + i * 30) % 60} q 20 -30 0 -60 t 0 -60`} fill="none" stroke="#D9772F" strokeWidth={8} strokeLinecap="round" />
-          ))}
-          <Label t={t} at={wordAt(5, 2)} x={540} y={1490} text="أول صيف" size={80} color="#B5541E" />
+      {t >= w(3, 0) - 0.1 && t < w(6, 0) - 0.1 && (
+        // كانت غرفة عميلنا: جدار فاضي، ولا فيه روح بالغرفة
+        <Boil t={t} seed="d2">
+          <Wall t={t} at={w(3, 0) - 1} color="#DAD4C8" />
+          <Bed t={t} at={w(3, 0) - 1} x={540} w={440} />
+          {tq >= w(4, 1) && <path d="M140 940 L260 1060 M140 1000 L240 1030 M200 940 L240 1040 M170 990 Q200 980 205 950 M180 1020 Q225 1010 230 975" fill="none" stroke="#8F8A82" strokeWidth={3} />}
+          <Pop t={t} at={w(4, 1)} x={600} y={1110} r={-8}>
+            <rect x={-150} y={-70} width={300} height={130} rx={14} fill="none" stroke={RD} strokeWidth={9} />
+            <text y={30} fontFamily={AR} fontSize={84} fill={RD} textAnchor="middle">فاضي</text>
+          </Pop>
+          <Ink t={t} at={w(5, 2)} dur={0.5} d="M180 1300 L420 1300 L440 1270 L460 1330 L480 1300 L900 1300" w={8} color={RD} />
         </Boil>
       )}
-      {t >= S4 && t < 13.76 && (
-        // صار يعلق ويطلع أصوات مزعجة كل ما حركته — the cheap door warps, sticks and squeaks
-        <g transform={`translate(${shake([wordAt(6, 1), wordAt(6, 4), wordAt(6, 7)])} 0)`}>
-          <Boil t={t} seed="s4">
-            <Ink t={t} at={S4 - 1} d="M200 1720 L880 1720" w={10} />
-            <g transform="translate(540 1720) skewX(-3) rotate(-1.2) translate(-540 -1720)">
-              <DoorInk id="e" cheap t={t} at={S4 - 1} x={540} top={1020} w={340} h={700} peel={S4 - 1} />
+      {t >= w(6, 0) - 0.1 && t < 10.9 && (
+        // أخذنا المقاس، ورجعنا فيه…
+        <Boil t={t} seed="d3">
+          <Wall t={t} at={w(6, 0) - 1} />
+          <Ink t={t} at={w(6, 1)} dur={0.3} d="M170 1010 L910 1010 M170 985 L170 1035 M910 985 L910 1035" w={7} color={RD} />
+          <Label t={t} at={w(6, 1) + 0.25} x={540} y={985} text="٣٢٠ سم" size={66} color={RD} />
+          <Ink t={t} at={w(6, 1) + 0.15} dur={0.3} d="M890 1060 L890 1700 M865 1060 L915 1060 M865 1700 L915 1700" w={7} color={RD} />
+          <Pop t={t} at={w(6, 0)} x={330} y={1560} s={0.9}><Tape t={t} at={-1} /></Pop>
+          <Pop t={t} at={w(7, 0)} x={560} y={1330} r={-4}>
+            <rect x={-200} y={-150} width={400} height={300} rx={8} fill="#2F5D8A" stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
+            {[-100, 0, 100].map((x) => <path key={x} d={`M${x} -140 L${x} 140`} stroke="#9EC0E0" strokeWidth={2} />)}
+            {[-75, 0, 75].map((y) => <path key={y} d={`M-190 ${y} L190 ${y}`} stroke="#9EC0E0" strokeWidth={2} />)}
+            <path d="M-150 100 L-150 -90 L150 -90 L150 100 M-150 -40 L150 -40" fill="none" stroke="#fff" strokeWidth={6} />
+          </Pop>
+        </Boil>
+      )}
+      {t >= 11.7 && t < w(10, 0) - 0.1 && (
+        // وبعد مدة قصيرة… ركّبنا
+        <Boil t={t} seed="d4">
+          <Wall t={t} at={10} />
+          {tq < w(9, 0) ? (
+            <g transform="translate(540 1300)">
+              <Ink t={t} at={11.6} d="M0 -190 A190 190 0 1 1 -0.1 -190 Z" fill={FACE} w={10} />
+              {[0, 1, 2, 3].map((i) => <path key={i} d="M0 -165 L0 -140" stroke={INK} strokeWidth={8} transform={`rotate(${i * 90})`} />)}
+              <path d="M0 0 L0 -130" stroke={INK} strokeWidth={10} strokeLinecap="round" transform={`rotate(${Math.max(0, tq - 11.74) * 600})`} />
+              <path d="M0 0 L70 0" stroke={RD} strokeWidth={12} strokeLinecap="round" transform={`rotate(${Math.max(0, tq - 11.74) * 60})`} />
+              <circle r={14} fill={INK} />
             </g>
-            {/* stuck at the top: a jammed wedge */}
-            {tq >= wordAt(6, 1) && <path d="M640 1000 L700 960 L700 1010 Z" fill="#9A3B2A" stroke={INK} strokeWidth={5} />}
-            {/* squeak marks */}
-            {[{x: 210, at: wordAt(6, 3), s: -1}, {x: 870, at: wordAt(6, 4), s: 1}].map((m, i) =>
-              tq >= m.at ? (
-                <g key={i}>
-                  {[0, 1, 2].map((k) => (
-                    <path key={k} d={`M${m.x} ${1180 + k * 70} l ${m.s * 30} -20 l ${m.s * 0} 30 l ${m.s * 30} -20`} fill="none" stroke="#9A3B2A" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" />
-                  ))}
-                </g>
-              ) : null,
-            )}
-          </Boil>
-        </g>
-      )}
-      {t >= 16.02 && t < 18.0 && (
-        // الفرق بالأساس اللي داخله — the face splits open: solid grain inside
-        (() => {
-          const k = p(q12(t), wordAt(9, 3) - 0.1, 0.33, inOut);
-          const L = 360, Wd = 360, top = 1000, h = 700;
-          return (
-            <Boil t={t} seed="s6">
-              <Ink t={t} at={S6 - 1} d="M120 1720 L960 1720" w={10} />
-              {/* the core */}
-              <rect x={L} y={top} width={Wd} height={h} fill={WOOD} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-              <Grain x={L} y={top} w={Wd} h={h} n={12} seed="core" />
-              {/* the two halves of the painted face slide apart */}
-              <g transform={`translate(${-k * 250} 0)`}>
-                <rect x={L} y={top} width={Wd / 2} height={h} fill={FACE} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-                <rect x={L + 34} y={top + 40} width={Wd / 2 - 34} height={h * 0.42} fill="none" stroke={LINE} strokeWidth={4} />
-                <rect x={L + 34} y={top + 80 + h * 0.42} width={Wd / 2 - 34} height={h * 0.42 - 80} fill="none" stroke={LINE} strokeWidth={4} />
-              </g>
-              <g transform={`translate(${k * 250} 0)`}>
-                <rect x={L + Wd / 2} y={top} width={Wd / 2} height={h} fill={FACE} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-                <rect x={L + Wd / 2} y={top + 40} width={Wd / 2 - 34} height={h * 0.42} fill="none" stroke={LINE} strokeWidth={4} />
-                <rect x={L + Wd / 2} y={top + 80 + h * 0.42} width={Wd / 2 - 34} height={h * 0.42 - 80} fill="none" stroke={LINE} strokeWidth={4} />
-                <circle cx={L + Wd - 30} cy={top + h * 0.52} r={11} fill={cfg.gold} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-              </g>
-              {/* magnifier on the core */}
-              {k >= 1 && (
-                <Pop t={t} at={wordAt(9, 3) + 0.3} x={600} y={1270} r={-8}>
-                  <circle r={110} fill="#FFF8E8" fillOpacity={0.35} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-                  <path d="M78 78 L170 170" stroke={INK} strokeWidth={26} strokeLinecap="round" />
-                </Pop>
-              )}
-            </Boil>
-          );
-        })()
-      )}
-      {t >= S8 && t < S9 && (
-        // ودهان طبقات مو وجه واحد — three paint layers stack on solid wood; a single coat gets an X
-        <Boil t={t} seed="s8">
-          {/* right: layered */}
-          <rect x={560} y={1500} width={400} height={150} fill={WOOD} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-          <Grain x={560} y={1500} w={400} h={150} n={4} seed="r" />
-          {[
-            {c: '#CFC6B6', n: '١'},
-            {c: '#E6DDCE', n: '٢'},
-            {c: '#FBF8F2', n: '٣'},
-          ].map((ly, i) => {
-            const a = wordAt(11, 1) + i * 0.15;
-            const k = p(q12(t), a, 0.25, Easing.bezier(0.3, 1.4, 0.5, 1));
-            if (q12(t) < a) return null;
-            const y = 1500 - (i + 1) * 70;
-            return (
-              <g key={i} transform={`translate(${(1 - k) * 600} 0)`}>
-                <rect x={560} y={y} width={400} height={70} rx={6} fill={ly.c} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-                <text x={600} y={y + 52} fontFamily={AR} fontSize={48} fill={INK} textAnchor="middle">{ly.n}</text>
-              </g>
-            );
-          })}
-          <Label t={t} at={wordAt(11, 1) + 0.4} x={760} y={1720} text="طبقات" size={66} color={WOOD_D} />
-          {/* left: one coat */}
-          {tq >= wordAt(11, 2) && (
+          ) : (
             <g>
-              <rect x={120} y={1500} width={360} height={150} fill={MDF} stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-              <rect x={120} y={1470} width={360} height={30} fill="#FBF8F2" stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-              <Label t={t} at={wordAt(11, 3)} x={300} y={1720} text="وجه واحد" size={66} color="#9A3B2A" />
+              <Slats t={t} at={w(9, 0)} />
+              <Bed t={t} at={w(9, 0) + 0.3} x={540} />
+              <Pop t={t} at={w(9, 0)} x={880} y={1040} r={20} s={0.8}><Hammer t={t} at={-1} /></Pop>
+              <Sparkles t={t} at={w(9, 0) + 0.45} n={6} x0={160} x1={920} y0={1000} y1={1500} />
             </g>
           )}
-          {tq >= wordAt(11, 4) && <Cross t={t} at={wordAt(11, 4)} />}
         </Boil>
       )}
-      {t >= S9 && t < S10 && (
-        // ولو بابك بدأ يتقشر وصار يعلق — your door, peeling and sticking
-        <g transform={`translate(${shake([wordAt(12, 5)])} 0)`}>
-          <Boil t={t} seed="s9">
-            <Ink t={t} at={S9 - 1} d="M200 1720 L880 1720" w={10} />
-            <DoorInk id="f" cheap t={t} at={S9 - 1} x={540} top={1020} w={340} h={700} peel={wordAt(12, 3)} />
-            {tq >= wordAt(12, 5) && <path d="M640 1000 L700 960 L700 1010 Z" fill="#9A3B2A" stroke={INK} strokeWidth={5} />}
-          </Boil>
-        </g>
-      )}
-      {t >= S10 && t < 25.36 && (
-        // خل نجار يشوف وضعه — the carpenter's tools land around the door
-        <Boil t={t} seed="s10">
-          <Ink t={t} at={S10 - 1} d="M200 1720 L880 1720" w={10} />
-          <DoorInk id="g" t={t} at={S10 - 1} x={540} top={1020} w={340} h={700} />
-          <Pop t={t} at={wordAt(13, 1)} x={250} y={1150} r={-20}><Hammer t={t} at={-1} /></Pop>
-          <Pop t={t} at={wordAt(13, 1) + 0.15} x={800} y={1200} r={15} s={0.9}><Saw t={t} at={-1} /></Pop>
-          <Pop t={t} at={wordAt(13, 2)} x={235} y={1540} s={0.9}><Tape t={t} at={-1} /></Pop>
-          <Pop t={t} at={wordAt(13, 3)} x={840} y={1560} r={-30} s={0.8}><Pencil t={t} at={-1} /></Pop>
+      {t >= 20.5 && t < 23.1 && (
+        // من مصنعنا من ١٩٨٢
+        <Boil t={t} seed="d5">
+          <Ink t={t} at={19} d="M60 1720 L1020 1720" w={10} />
+          <Ink t={t} at={19} d="M180 1720 L180 1300 L330 1200 L330 1300 L480 1200 L480 1300 L630 1200 L630 1300 L780 1200 L780 1300 L900 1300 L900 1720 Z" fill="#D9C3A0" />
+          <Ink t={t} at={19} d={R(760, 1020, 70, 200)} fill="#A8754A" />
+          <Ink t={t} at={19} d={R(470, 1520, 140, 200)} fill={WOOD_D} />
+          {[250, 690].map((x) => <Ink key={x} t={t} at={19} d={R(x, 1420, 120, 90)} fill="#FFF3D6" />)}
+          <Ink t={t} at={19} d={R(400, 1340, 280, 120)} fill={C.red} />
+          <image href={staticFile('brand/text-cream.png')} x={420} y={1352} width={240} height={96} preserveAspectRatio="xMidYMid meet" />
+          {[0, 1, 2].map((i) => (
+            <path key={i} d={`M${795 + i * 10} ${1000 - (((tq - 20.5) * 80 + i * 60) % 180)} q 30 -30 0 -60 t 0 -60`} fill="none" stroke="#A8A29A" strokeWidth={9} strokeLinecap="round" />
+          ))}
+          <Pop t={t} at={w(13, 3)} x={300} y={1060} r={-12}>
+            <circle r={140} fill="#FBF6EC" stroke={RD} strokeWidth={11} />
+            <circle r={116} fill="none" stroke={RD} strokeWidth={4} />
+            <text y={-30} fontFamily={AR} fontSize={52} fill={RD} textAnchor="middle">منذ</text>
+            <text y={58} fontFamily={AR} fontSize={92} fill={RD} textAnchor="middle">١٩٨٢</text>
+          </Pop>
         </Boil>
       )}
-      {t >= S12 && t < BRAND_AT && (
-        // ولا تتساهل فيه أبد — a quality checklist, then a stamp
-        <Boil t={t} seed="s12">
-          <g transform="rotate(-2 540 1300)">
-            <rect x={170} y={930} width={740} height={720} rx={18} fill="#FBF6EC" stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-            <rect x={460} y={900} width={160} height={60} fill="#E8D8B6" opacity={0.85} />
-            {['خشب ناشف', 'دهان طبقات', 'تركيب متقن'].map((s2, i) => {
-              const a = WIN(15)[0] + i * 0.28;
-              const y = 1080 + i * 170;
-              return (
-                <g key={i}>
-                  <rect x={720} y={y - 50} width={84} height={84} rx={12} fill="#fff" stroke={EDGE} strokeWidth={2.5} filter="url(#pp)" />
-                  <Ink t={t} at={a} dur={0.2} d={`M735 ${y - 8} L758 ${y + 18} L795 ${y - 36}`} w={12} color="#2F7A3E" />
-                  <text x={680} y={y + 18} fontFamily={AR} fontSize={64} fill={INK} textAnchor="end">{s2}</text>
-                </g>
-              );
-            })}
-          </g>
-          <Pop t={t} at={wordAt(15, 3)} x={360} y={1560} r={-14}>
-            <circle r={120} fill="none" stroke="#9A3B2A" strokeWidth={10} />
-            <circle r={98} fill="none" stroke="#9A3B2A" strokeWidth={4} />
-            <text y={22} fontFamily={AR} fontSize={66} fill="#9A3B2A" textAnchor="middle">جودة</text>
+      {t >= 26.04 && t < BRAND_AT && (
+        // صوّر غرفتك ورسلها لنا واتساب، ونقول لك وش يناسبها
+        <Boil t={t} seed="d7">
+          <Ink t={t} at={25} d="M380 940 Q340 940 340 980 L340 1700 Q340 1740 380 1740 L700 1740 Q740 1740 740 1700 L740 980 Q740 940 700 940 Z" fill={INK} />
+          <rect x={364} y={990} width={352} height={700} rx={10} fill="#FBF6EC" />
+          {tq < w(16, 2) ? (
+            <g>
+              <rect x={384} y={1060} width={312} height={420} fill={WALL} />
+              {Array.from({length: 6}, (_, i) => <rect key={i} x={384 + i * 52} y={1240} width={52} height={240} fill={i % 2 ? WALNUT : '#7A4C2C'} />)}
+              <rect x={460} y={1330} width={160} height={150} fill="#DCD5C7" />
+              <circle cx={540} cy={1590} r={50} fill="#fff" stroke={INK} strokeWidth={8} />
+              {tq >= w(16, 0) + 0.2 && tq < w(16, 0) + 0.4 && <rect x={364} y={990} width={352} height={700} fill="#fff" />}
+            </g>
+          ) : (
+            <g>
+              <rect x={364} y={990} width={352} height={90} fill="#25A35A" />
+              <circle cx={410} cy={1035} r={24} fill="#DCF8C6" />
+              <rect x={450} y={1022} width={130} height={22} rx={8} fill="#DCF8C6" />
+              <Pop t={t} at={w(16, 2)} x={600} y={1220}>
+                <rect x={-100} y={-100} width={200} height={190} rx={14} fill="#DCF8C6" stroke={EDGE} strokeWidth={2} />
+                <rect x={-88} y={-88} width={176} height={140} fill={WALNUT} />
+                <path d="M30 70 l12 12 l22 -24 M50 70 l12 12 l22 -24" fill="none" stroke="#34B7F1" strokeWidth={5} />
+              </Pop>
+              <Pop t={t} at={w(17, 0)} x={470} y={1440}>
+                <rect x={-90} y={-50} width={210} height={100} rx={18} fill="#fff" stroke={EDGE} strokeWidth={2} />
+                {tq < w(17, 3) ? (
+                  [0, 1, 2].map((i) => <circle key={i} cx={-30 + i * 40} cy={0} r={11} fill={Math.floor(tq * 6) % 3 === i ? INK : '#AAA'} />)
+                ) : (
+                  <g>
+                    <rect x={-66} y={-22} width={160} height={14} rx={6} fill="#BBB" />
+                    <rect x={-66} y={6} width={110} height={14} rx={6} fill="#BBB" />
+                  </g>
+                )}
+              </Pop>
+            </g>
+          )}
+          <Pop t={t} at={w(16, 4)} x={850} y={1050} r={10}>
+            <circle r={78} fill="#25A35A" stroke={EDGE} strokeWidth={3} filter="url(#pp)" />
+            <path d="M-26 -36 Q-32 -32 -30 -20 Q-26 -2 -10 10 Q2 18 10 12 L13 6 L2 -2 L-4 3 Q-14 -2 -20 -14 L-15 -20 L-21 -36 Z" fill="#fff" transform="scale(1.6) translate(8 6)" />
           </Pop>
         </Boil>
       )}
@@ -649,21 +633,14 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
     </svg>
   );
 };
-/** stamped red X */
-const Cross: React.FC<{t: number; at: number}> = ({t, at}) => (
-  <g>
-    <Ink t={t} at={at} d="M170 1420 L430 1680" w={18} color="#9A3B2A" dur={0.15} />
-    <Ink t={t} at={at + 0.08} d="M430 1420 L170 1680" w={18} color="#9A3B2A" dur={0.15} />
-  </g>
-);
 
 /* ───────── «عقد الوفاء» reveal: the crest's own doorway — its two leaves swing open on the logo ───────── */
 const BrandScene: React.FC<{t: number}> = ({t}) => {
   const A = BRAND_AT;
   const tq = q12(t);
-  const openAt = wordAt(16, 1) - 0.04; // «عقد»
+  const openAt = wordAt(18, 0) - 0.04; // «عقد»
   const k = 1 - p(tq, openAt, 0.33, Easing.bezier(0.5, 0, 0.3, 1)); // leaf width 1 → 0
-  const logoAt = wordAt(16, 2) - 0.04; // «الوفاء»
+  const logoAt = wordAt(18, 1) - 0.04; // «الوفاء»
   const land = tq >= logoAt;
   const hit = tq >= logoAt && tq < logoAt + 1 / 12 ? 1 : 0;
   const X0 = 250, X1 = 830, Y0 = 1060, Y1 = 1760, MID = 540;
@@ -757,9 +734,9 @@ const EndCard: React.FC<{t: number}> = ({t}) => {
       <div dir="rtl" style={{position: 'absolute', left: 0, right: 0, top: 1090, textAlign: 'center', fontFamily: AR, fontSize: 60, color: C.beige, visibility: t >= A + 0.6 ? 'visible' : 'hidden'}}>
         {cfg.tagline}
       </div>
-      {chip(wordAt(18, 0), <svg width={60} height={60} viewBox="0 0 64 64"><rect x={4} y={14} width={56} height={42} rx={10} fill={C.red} /><rect x={20} y={6} width={22} height={12} rx={4} fill={C.red} /><circle cx={32} cy={35} r={12} fill="none" stroke={C.beige} strokeWidth={5} /></svg>, 'صوّر الباب اللي تبيه', 1230, true)}
-      {chip(wordAt(19, 0), <svg width={128} height={60} viewBox="0 0 136 64"><g transform="translate(72 0)"><circle cx={32} cy={32} r={30} fill={C.red} /><path d="M22 18 Q18 20 19 27 Q22 38 32 45 Q40 50 45 46 L47 42 L40 37 L36 40 Q30 37 26 30 L29 26 L25 18 Z" fill={C.beige} /></g><svg width={64} height={64} viewBox="0 0 64 64"><circle cx={32} cy={32} r={30} fill="#25A35A" /><path d="M22 18 Q18 20 19 27 Q22 38 32 45 Q40 50 45 46 L47 42 L40 37 L36 40 Q30 37 26 30 L29 26 L25 18 Z" fill="#fff" /></svg></svg>, cfg.phone, 1370)}
-      {chip(wordAt(19, 2), <svg width={60} height={60} viewBox="0 0 64 64"><rect x={2} y={2} width={60} height={60} rx={16} fill="#111" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29" fill="none" stroke="#25F4EE" strokeWidth={6} strokeLinecap="round" transform="translate(-2 -1)" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29 M36 14 Q38 24 48 25" fill="none" stroke="#FE2C55" strokeWidth={6} strokeLinecap="round" transform="translate(1 1)" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29 M36 14 Q38 24 48 25" fill="none" stroke="#fff" strokeWidth={6} strokeLinecap="round" /></svg>, cfg.user, 1500)}
+      {chip(A + 0.35, <svg width={60} height={60} viewBox="0 0 64 64"><rect x={4} y={14} width={56} height={42} rx={10} fill={C.red} /><rect x={20} y={6} width={22} height={12} rx={4} fill={C.red} /><circle cx={32} cy={35} r={12} fill="none" stroke={C.beige} strokeWidth={5} /></svg>, 'صوّر غرفتك ورسلها لنا', 1230, true)}
+      {chip(A + 0.6, <svg width={128} height={60} viewBox="0 0 136 64"><g transform="translate(72 0)"><circle cx={32} cy={32} r={30} fill={C.red} /><path d="M22 18 Q18 20 19 27 Q22 38 32 45 Q40 50 45 46 L47 42 L40 37 L36 40 Q30 37 26 30 L29 26 L25 18 Z" fill={C.beige} /></g><svg width={64} height={64} viewBox="0 0 64 64"><circle cx={32} cy={32} r={30} fill="#25A35A" /><path d="M22 18 Q18 20 19 27 Q22 38 32 45 Q40 50 45 46 L47 42 L40 37 L36 40 Q30 37 26 30 L29 26 L25 18 Z" fill="#fff" /></svg></svg>, cfg.phone, 1370)}
+      {chip(A + 0.85, <svg width={60} height={60} viewBox="0 0 64 64"><rect x={2} y={2} width={60} height={60} rx={16} fill="#111" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29" fill="none" stroke="#25F4EE" strokeWidth={6} strokeLinecap="round" transform="translate(-2 -1)" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29 M36 14 Q38 24 48 25" fill="none" stroke="#FE2C55" strokeWidth={6} strokeLinecap="round" transform="translate(1 1)" /><path d="M36 14 L36 38 A9 9 0 1 1 28 29 M36 14 Q38 24 48 25" fill="none" stroke="#fff" strokeWidth={6} strokeLinecap="round" /></svg>, cfg.user, 1500)}
       <Chrome light />
     </AbsoluteFill>
   );
