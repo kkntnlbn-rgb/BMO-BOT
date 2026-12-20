@@ -241,14 +241,11 @@ const Seal: React.FC<{t: number; at: number; size: number; color?: 'red' | 'beig
 const SHOTS: [number, number, string, number][] = [
   [8.6, 1.6, 'react2', 0.2], // قيمة الذهب — the wide-eyed reaction (muted)
   [27.8, 1.6, 'react1', 0.4], // وهنا السر — the thinking reaction (muted)
-  [40.1, 1.3, 'box', 6.2], // وما يتنازل عن الجودة — the pair
-  [45.6, 2.1, 'box', 19.6], // وأنت متطمن — both bottles in hand
 ];
 /** brand photos inside the card, each with a slow push-in: [start, length, file, zoom origin] */
 const PHOTOS: [number, number, string, string][] = [
   [10.2, 0.9, 'ambergris.jpg', '45% 55%'], // العنبر — raw ambergris on the shore
   [11.1, 1.5, 'ambergris-close.jpg', '50% 50%'], // العنبر الحقيقي — close on the stone
-  [35.5, 2.2, 'veldor-flat.jpg', '50% 45%'], // وعطر يترك أثر
 ];
 const Photo: React.FC<{t: number; at: number; len: number; src: string; origin: string}> = ({t, at, len, src, origin}) => {
   if (t < at || t >= at + len) return null;
@@ -261,7 +258,7 @@ const Photo: React.FC<{t: number; at: number; len: number; src: string; origin: 
 };
 const OPEN_END = 3.95;
 const inDraw = (t: number) =>
-  (t >= OPEN_END && t < 8.6) || (t >= 12.6 && t < 27.8) || (t >= 29.4 && t < 35.5) || (t >= 37.7 && t < 40.1) || (t >= 41.4 && t < BRAND_AT);
+  (t >= OPEN_END && t < 8.6) || (t >= 12.6 && t < 27.8) || (t >= 29.4 && t < BRAND_AT) || (t >= BRAND_END && t < END_AT);
 const inBrand = (t: number) => t >= BRAND_AT && t < BRAND_END;
 
 /** opening: frame 0 is a macro on the amber stones in the Veldor photo; it pulls back and settles into the Siyaq card */
@@ -699,6 +696,28 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => (
         );
       })()
     )}
+    {t >= 35.5 && t < 37.7 && (
+      // وعطر يترك أثر — a drawn bottle; its scent trail curls away across the page and stays
+      (() => {
+        const tq = q12(t);
+        return (
+          <g>
+            <Disc t={t} at={35.5} color={C.brown} cx={540} cy={1260} r={410} />
+            <g transform="translate(330 1480) scale(0.85) translate(-200 -215)">
+              <Bottle t={t} at={35.0} />
+            </g>
+            <Ink t={t} at={35.8} dur={0.8} w={12} color={C.beige} d="M320 1330 C 360 1150 520 1260 560 1120 S 760 980 800 1060 S 760 1250 860 1240" />
+            <Ink t={t} at={35.95} dur={0.8} w={6} color={GOLD} d="M300 1340 C 330 1200 470 1300 520 1170 S 720 1040 760 1110" />
+            <Scent t={t} at={36.3} x={560} y={1090} color={C.beige} n={2} />
+            <Scent t={t} at={36.45} x={830} y={1210} color={GOLD} n={2} />
+            {tq >= 36.6 && [0, 1, 2].map((i) => (
+              <circle key={i} cx={720 + i * 55} cy={1420 - i * 30} r={10 + (i % 2) * 6} fill={C.beige} opacity={0.85} />
+            ))}
+            <Label t={t} at={36.6} x={540} y={1780} text="أثر" />
+          </g>
+        );
+      })()
+    )}
     {t >= 37.7 && t < 40.1 && (
       // اقتنِ العطر اللي يعكس هويتك — an oval mirror; the bottle shows in it
       (() => {
@@ -716,6 +735,17 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => (
           </g>
         );
       })()
+    )}
+    {t >= 40.1 && t < 41.4 && (
+      // وما يتنازل — a line that drops is crossed out: no compromise
+      <g>
+        <Disc t={t} at={40.1} color={C.red} cx={540} cy={1250} r={410} />
+        <Ink t={t} at={40.15} dur={0.3} w={8} color={C.beige} d="M260 1500 L820 1500 M260 1500 L260 980" />
+        <Ink t={t} at={40.25} dur={0.4} w={14} color={GOLD} d="M300 1060 L430 1120 L540 1240 L650 1310 L780 1440" />
+        <Ink t={t} at={40.5} dur={0.15} w={14} color={GOLD} d="M720 1450 L790 1450 L790 1380" />
+        <Ink t={t} at={40.75} dur={0.2} w={34} color={C.beige} d="M400 1110 L680 1390" />
+        <Ink t={t} at={40.87} dur={0.2} w={34} color={C.beige} d="M680 1110 L400 1390" />
+      </g>
     )}
     {t >= 41.4 && t < 42.7 && (
       // الجودة والثبات — a rosette for quality, then the «ثابت» stamp
@@ -744,6 +774,20 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => (
           </g>
         );
       })()
+    )}
+    {t >= BRAND_END && t < END_AT && (
+      // وأنت متطمن — the storyteller at ease, a seal of approval beside him
+      <g>
+        <Disc t={t} at={BRAND_END} color={C.brown} cx={540} cy={1260} r={410} />
+        <g transform="translate(500 1300) scale(1.25) translate(-200 -240)">
+          <Man t={t} at={BRAND_END - 0.9} />
+        </g>
+        <g transform="translate(790 1010)">
+          <Ink t={t} at={46.2} dur={0.3} d="M0 -105 A105 105 0 1 1 -0.1 -105 Z" fill={GOLD} w={9} />
+          <Ink t={t} at={46.45} dur={0.25} w={18} color={C.red} d="M-50 0 L-12 40 L55 -40" />
+        </g>
+        <Scent t={t} at={46.7} x={250} y={1250} color={C.beige} n={2} />
+      </g>
     )}
     {t >= 42.7 && t < BRAND_AT && (
       // أو لا تدور.. — a magnifying glass hunts around, then gets crossed out
