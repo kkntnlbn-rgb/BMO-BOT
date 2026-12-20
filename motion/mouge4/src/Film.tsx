@@ -241,6 +241,8 @@ const Seal: React.FC<{t: number; at: number; size: number; color?: 'red' | 'beig
 const SHOTS: [number, number, string, number][] = [
   [8.6, 1.6, 'react2', 0.2], // قيمة الذهب — the wide-eyed reaction (muted)
   [27.8, 1.6, 'react1', 0.4], // وهنا السر — the thinking reaction (muted)
+  [45.6, 1.0, 'box', 6.2], // right after «اختار موج» — the pair
+  [46.6, 1.1, 'box', 19.6], // وأنت متطمن — both bottles in hand
 ];
 /** brand photos inside the card, each with a slow push-in: [start, length, file, zoom origin] */
 const PHOTOS: [number, number, string, string][] = [
@@ -258,7 +260,7 @@ const Photo: React.FC<{t: number; at: number; len: number; src: string; origin: 
 };
 const OPEN_END = 3.95;
 const inDraw = (t: number) =>
-  (t >= OPEN_END && t < 8.6) || (t >= 12.6 && t < 27.8) || (t >= 29.4 && t < BRAND_AT) || (t >= BRAND_END && t < END_AT);
+  (t >= OPEN_END && t < 8.6) || (t >= 12.6 && t < 27.8) || (t >= 29.4 && t < BRAND_AT);
 const inBrand = (t: number) => t >= BRAND_AT && t < BRAND_END;
 
 /** opening: frame 0 is a macro on the amber stones in the Veldor photo; it pulls back and settles into the Siyaq card */
