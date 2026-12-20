@@ -241,8 +241,7 @@ const Seal: React.FC<{t: number; at: number; size: number; color?: 'red' | 'beig
 const SHOTS: [number, number, string, number][] = [
   [8.6, 1.6, 'react2', 0.2], // قيمة الذهب — the wide-eyed reaction (muted)
   [27.8, 1.6, 'react1', 0.4], // وهنا السر — the thinking reaction (muted)
-  [45.6, 1.0, 'box', 6.2], // right after «اختار موج» — the pair
-  [46.6, 1.1, 'box', 19.6], // وأنت متطمن — both bottles in hand
+  [45.6, 2.1, 'box', 3.4], // right after «اختار موج» — one uncut take: the box opens on the bottle
 ];
 /** brand photos inside the card, each with a slow push-in: [start, length, file, zoom origin] */
 const PHOTOS: [number, number, string, string][] = [
