@@ -241,10 +241,10 @@ const Seal: React.FC<{t: number; at: number; size: number; color?: 'red' | 'beig
 const SHOTS: [number, number, Src, number][] = [
   [12.45, 2.25, 'M', 4.0], // مو بس كذا، ذائقة العميل الخليجي — a man in thobe, Veldor in hand
   [14.7, 1.5, 'C', 6.0], // هي المعيار الأصعب — Amara in her hand
-  [30.35, 1.7, 'M', 8.7], // يعتمد على فوحان طاغي — his spray
+  [30.35, 1.7, 'C', 7.6], // يعتمد على فوحان طاغي — the spray
   [39.4, 1.55, 'M', 6.0], // شي مميز وفارق — Noctava in his hand
-  [41.9, 1.3, 'D', 20.3], // العطور تصنع بمعايير — her bottles by the lamp
-  [43.2, 1.3, 'C', 25.0], // وجودة — the pair in the box
+  [41.9, 1.3, 'C', 20.3], // العطور تصنع بمعايير — Veldor in her hand
+  [43.2, 1.3, 'C', 24.0], // وجودة — the pair in the box
   [44.5, 1.5, 'A', 1.6], // عشان يليق بذوقك — the box opens
   [46.0, 2.5, 'M', 11.0], // اطلب عطر يليق فيك من موج — both bottles in his hands
 ];
@@ -299,7 +299,7 @@ const Story: React.FC = () => {
         <Card style={{top: CARD.y + (CARD.h - 887) / 2, height: 887}}>
           <Sequence from={sec(REACT_AT * F)} layout="none">
             <AbsoluteFill>
-              <OffthreadVideo src={staticFile('media/reactS.mp4')} startFrom={sec(0.9)} muted style={{width: '100%', height: '100%', objectFit: 'contain'}} />
+              <OffthreadVideo src={staticFile('media/reactS.mp4')} startFrom={0} muted style={{width: '100%', height: '100%', objectFit: 'contain'}} />
             </AbsoluteFill>
           </Sequence>
         </Card>
