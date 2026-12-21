@@ -239,8 +239,6 @@ const SHOTS: [number, number, 'A' | 'B', number][] = [
 ];
 /** brand photos inside the card, each with a slow push-in: [start, length, file, zoom origin] */
 const PHOTOS: [number, number, string, string][] = [
-  [25.0, 2.2, 'veldor-flat.jpg', '50% 45%'], // واختار دايم
-  [27.2, 1.8, 'veldor-notes.jpg', '48% 60%'], // عطر يحترم حواسك — vanilla, amber, blossom
   [29.0, 2.0, 'noctava.jpg', '60% 62%'], // ولا تتساهل بجودته أبد
 ];
 const Photo: React.FC<{t: number; at: number; len: number; src: string; origin: string}> = ({t, at, len, src, origin}) => {
@@ -252,7 +250,7 @@ const Photo: React.FC<{t: number; at: number; len: number; src: string; origin: 
     </AbsoluteFill>
   );
 };
-const inDraw = (t: number) => (t >= 0 && t < 6.6) || (t >= 8.55 && t < 17.25) || (t >= 36.8 && t < 41.2);
+const inDraw = (t: number) => (t >= 0 && t < 6.6) || (t >= 8.55 && t < 17.25) || (t >= 25.0 && t < 29.0) || (t >= 36.8 && t < 41.2);
 const inNotes = (t: number) => t >= 17.25 && t < 25.0;
 const inBrand = (t: number) => t >= BRAND_AT && t < BRAND_END;
 
@@ -436,6 +434,17 @@ const Zig: React.FC<{t: number; at: number; x: number; y: number; r: number}> = 
     <Ink t={t} at={at} dur={0.2} w={9} color={C.red} d="M0 0 L22 -18 L10 -26 L34 -46" />
   </g>
 );
+const Sparkles2: React.FC<{t: number; at: number}> = ({t, at}) => {
+  const tq = q12(t);
+  if (tq < at) return null;
+  return (
+    <g>
+      {[[300, 960], [780, 980], [540, 900], [260, 1180], [820, 1200]].map(([x, y], i) =>
+        Math.floor(tq * 6 + i) % 3 === 0 ? null : <path key={i} transform={`translate(${x} ${y})`} d="M0 -30 Q4 -4 30 0 Q4 4 0 30 Q-4 4 -30 0 Q-4 -4 0 -30 Z" fill={C.beige} />,
+      )}
+    </g>
+  );
+};
 const DrawScenes: React.FC<{t: number}> = ({t}) => (
   <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: 'absolute', inset: 0}}>
     {t < 4.4 && (
@@ -556,6 +565,45 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => (
         })()}
         <Zig t={t} at={16.1} x={300} y={1110} r={-50} />
         <Zig t={t} at={16.2} x={780} y={1110} r={50} />
+      </g>
+    )}
+    {t >= 25.0 && t < 27.2 && (
+      // واختار دايم — one good bottle picked out of a grey row
+      <g>
+        <Disc t={t} at={25.0} color={C.red} cx={540} cy={1270} r={380} />
+        <Ink t={t} at={25.05} d="M160 1500 L920 1500" w={12} color={C.beige} />
+        {[0, 1, 3].map((i) => (
+          <g key={i} transform={`translate(${190 + i * 190} 1250)`}>
+            <Ink t={t} at={25.1 + i * 0.06} d="M30 0 L70 0 L70 30 L30 30 Z" fill="#9A9A9A" w={5} />
+            <Ink t={t} at={25.15 + i * 0.06} d="M0 36 L100 36 L100 250 L0 250 Z" fill="#CFCAC2" w={6} />
+          </g>
+        ))}
+        {(() => {
+          const k = p(q12(t), 25.6, 0.4, Easing.bezier(0.3, 1.4, 0.5, 1));
+          return (
+            <g transform={`translate(0 ${-k * 170})`}>
+              <g transform="translate(270 1212) scale(0.8)">
+                <Bottle t={t} at={25.2} />
+              </g>
+            </g>
+          );
+        })()}
+        <Sparkles2 t={t} at={26.0} />
+      </g>
+    )}
+    {t >= 27.2 && t < 29.0 && (
+      // عطر يحترم حواسك — a calm nose, soft swirls, a small heart
+      <g>
+        <Disc t={t} at={27.2} color={C.brown} cx={540} cy={1260} r={370} />
+        <g transform="translate(340 950)">
+          <Ink t={t} at={27.25} d="M200 50 Q190 210 120 290 Q92 330 150 342 Q176 380 200 350 Q224 380 250 342 Q308 330 280 290 Q210 210 200 50 Z" fill={FILL} w={9} />
+        </g>
+        <Ink t={t} at={27.5} color={C.beige} w={10} d="M160 1420 Q260 1380 330 1330 q 40 -30 90 -20" />
+        <Ink t={t} at={27.6} color={C.beige} w={10} d="M920 1420 Q820 1380 750 1330 q -40 -30 -90 -20" />
+        <g transform="translate(540 1520)">
+          <Ink t={t} at={27.9} d="M0 40 C -70 -10 -60 -70 -20 -70 C 0 -70 0 -50 0 -40 C 0 -50 0 -70 20 -70 C 60 -70 70 -10 0 40 Z" fill={C.beige} w={6} />
+        </g>
+        <Label t={t} at={27.8} x={540} y={830} text="مرتاحة" />
       </g>
     )}
     {t >= 36.8 && t < 39.0 && (
