@@ -4,10 +4,13 @@ import {loadFont} from '@remotion/fonts';
 import {Bar, Controller, G, INK, Ink, Person, Products, Rank, Shot, Sparkle, Studio, Trophy, Verified} from './Drawings';
 
 /* ───────── eChampz, built on the same Mouge / Gooh template: paper, card, ink scenes, small + big caption rows ───────── */
-const AR = 'Panorama Naskh';
-const EN = 'eChampz Sans';
-loadFont({family: AR, url: staticFile('fonts/PanoramaNaskh-Regular.otf')});
-loadFont({family: EN, url: staticFile('fonts/LiberationSans-Bold.ttf'), weight: '700'});
+/* brand typeface: Readex Pro (Arabic + Latin) */
+const AR = 'Readex Pro';
+const EN = 'Readex Pro';
+loadFont({family: AR, url: staticFile('fonts/ReadexPro-Regular.ttf'), weight: '400'});
+loadFont({family: AR, url: staticFile('fonts/ReadexPro-Medium.ttf'), weight: '500'});
+loadFont({family: AR, url: staticFile('fonts/ReadexPro-SemiBold.ttf'), weight: '600'});
+loadFont({family: AR, url: staticFile('fonts/ReadexPro-Bold.ttf'), weight: '700'});
 
 export const W = 1080;
 export const H = 1920;
@@ -17,7 +20,7 @@ export const FPS = 30;
 const C = {red: G.blue, beige: '#FFFFFF', paper: '#E3DDCD', black: G.navy, brown: G.blue};
 const cfg = {
   paperGrain: 0.55, meshOpacity: 1, meshSize: 7,
-  smallSize: 74, bigSize: 108, boldness: 0.024, captionTop: 214, captionRight: 52,
+  smallSize: 60, bigSize: 88, boldness: 0, captionTop: 214, captionRight: 52,
   bandColor: G.blue, bandOpacity: 0.2,
   seriesName: 'الطريق للاحتراف', stopMotionFps: 12, clickVolume: 0.09,
 };
@@ -152,7 +155,7 @@ const fitSize = (r: Row) => {
   if (typeof document === 'undefined') return r.size;
   measureCtx = measureCtx ?? document.createElement('canvas').getContext('2d');
   if (!measureCtx) return r.size;
-  measureCtx.font = `${r.size}px "${AR}"`;
+  measureCtx.font = `${r.bold ? 700 : 500} ${r.size}px "${AR}"`;
   const gap = r.size * 0.24 * (r.ws.length - 1);
   const w = r.ws.reduce((n, x) => n + measureCtx!.measureText(x.w).width, 0) + gap + r.size * 0.32 + (r.bold ? r.size * cfg.boldness * 2 * r.ws.length : 0);
   const avail = W - cfg.captionRight - 40 - 8;
@@ -174,8 +177,7 @@ const BandRow: React.FC<{t: number; r: Row; hl: string[]; color: string; band?: 
                 opacity: t >= x.t ? 1 : 0,
                 display: 'inline-block',
                 fontFamily: lat ? EN : AR,
-                fontWeight: lat ? 700 : undefined,
-                fontSize: lat ? size * 0.82 : undefined,
+                fontWeight: r.bold ? 700 : 500,
                 alignSelf: lat ? 'center' : undefined,
                 WebkitTextStroke: r.bold && !lat && cfg.boldness > 0 ? `${size * cfg.boldness}px currentColor` : undefined,
                 color: hl.map(norm).includes(norm(x.w)) ? accent : undefined,
@@ -306,7 +308,7 @@ const Disc: React.FC<{t: number; at: number; color: string; cx?: number; cy?: nu
 };
 const Label: React.FC<{t: number; at: number; x: number; y: number; text: string; color?: string; size?: number}> = ({t, at, x, y, text, color = INK, size = 78}) =>
   q12(t) >= at ? (
-    <text x={x} y={y} fontFamily={AR} fontSize={size} fill={color} textAnchor="middle" style={{WebkitTextStroke: `1.6px ${color}`}}>
+    <text x={x} y={y} fontFamily={AR} fontWeight={600} fontSize={size * 0.85} fill={color} textAnchor="middle">
       {text}
     </text>
   ) : null;
@@ -541,7 +543,7 @@ const Final: React.FC = () => {
       <div style={{position: 'absolute', left: 0, right: 0, top: H / 2 + 60, display: 'flex', justifyContent: 'center', visibility: t > 0.3 ? 'visible' : 'hidden'}}>
         <Img src={staticFile('brand/logoword-white.png')} style={{width: 500}} />
       </div>
-      <div style={{position: 'absolute', left: 0, right: 0, top: H / 2 + 230, textAlign: 'center', fontFamily: EN, fontWeight: 700, fontSize: 46, color: G.lime, visibility: t > 0.5 ? 'visible' : 'hidden'}}>echampz.com</div>
+      <div style={{position: 'absolute', left: 0, right: 0, top: H / 2 + 230, textAlign: 'center', fontFamily: EN, fontWeight: 700, fontSize: 46, color: G.lime, visibility: t > 0.3 ? 'visible' : 'hidden'}}>echampz.com</div>
     </AbsoluteFill>
   );
 };

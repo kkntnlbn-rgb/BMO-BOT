@@ -5,7 +5,7 @@ import {random} from 'remotion';
    drawn on stroke by stroke and "boiling" gently at 12fps like hand-cut paper. eChampz colours. */
 export const INK = '#111322';
 export const FILL = '#F7F0E3';
-export const G = {blue: '#404BFF', cyan: '#7BE7FF', lime: '#BDFB70', coral: '#FF8A74', navy: '#111322', mist: '#EEF0FF', white: '#FFFFFF'};
+export const G = {blue: '#404BFF', cyan: '#7BE7FF', lime: '#7BE7FF' /* was a green — now the brand cyan */, coral: '#FF8A74', navy: '#111322', mist: '#EEF0FF', white: '#FFFFFF'};
 export const q12 = (t: number) => Math.floor(t * 12) / 12;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 export const drawK = (t: number, at: number, d = 0.5) => clamp((q12(t) - at) / d);
