@@ -120,13 +120,14 @@ const Mesh: React.FC = () => (
     }}
   />
 );
-const Clip: React.FC<{src: 'A' | 'B' | 'C'; at: number; len: number; from: number; bw?: boolean}> = ({src, at, len, from, bw}) => (
+const Clip: React.FC<{src: Src; at: number; len: number; from: number; bw?: boolean}> = ({src, at, len, from, bw}) => (
   <Sequence from={sec(at * F)} durationInFrames={sec(len * F) + 1} layout="none">
     <AbsoluteFill style={{filter: bw ? 'grayscale(1) contrast(1.15) brightness(.95)' : 'saturate(.95) contrast(1.04)'}}>
       <OffthreadVideo src={staticFile(`media/raw${src}.mp4`)} startFrom={sec(from)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />
     </AbsoluteFill>
   </Sequence>
 );
+type Src = 'A' | 'B' | 'C' | 'D' | 'M';
 /** the Siyaq card: rounded window in the middle; shots hard-cut inside it */
 const CARD = {x: 60, y: 720, w: 960, h: 1120};
 const Card: React.FC<{children: React.ReactNode; style?: React.CSSProperties}> = ({children, style}) => (
@@ -237,20 +238,19 @@ const Seal: React.FC<{t: number; at: number; size: number; color?: 'red' | 'beig
 
 /* ───────── shots inside the card (hard cuts on the voice) ───────── */
 // [start, length, source, sourceFrom]
-const SHOTS: [number, number, 'A' | 'B' | 'C', number][] = [
-  [12.45, 2.25, 'C', 0.0], // مو بس كذا، ذائقة العميل الخليجي — the box opens
-  [14.7, 1.5, 'C', 6.0], // هي المعيار الأصعب — Amara in hand
-  [30.35, 1.7, 'C', 7.6], // يعتمد على فوحان طاغي — the spray
-  [39.4, 1.55, 'C', 17.0], // شي مميز وفارق — Veldor in hand
-  [41.9, 1.3, 'C', 22.3], // العطور تصنع بمعايير — the bags
+const SHOTS: [number, number, Src, number][] = [
+  [12.45, 2.25, 'M', 4.0], // مو بس كذا، ذائقة العميل الخليجي — a man in thobe, Veldor in hand
+  [14.7, 1.5, 'C', 6.0], // هي المعيار الأصعب — Amara in her hand
+  [30.35, 1.7, 'M', 8.7], // يعتمد على فوحان طاغي — his spray
+  [39.4, 1.55, 'M', 6.0], // شي مميز وفارق — Noctava in his hand
+  [41.9, 1.3, 'D', 20.3], // العطور تصنع بمعايير — her bottles by the lamp
   [43.2, 1.3, 'C', 25.0], // وجودة — the pair in the box
   [44.5, 1.5, 'A', 1.6], // عشان يليق بذوقك — the box opens
-  [46.0, 2.5, 'C', 13.0], // اطلب عطر يليق فيك من موج — the bag
+  [46.0, 2.5, 'M', 11.0], // اطلب عطر يليق فيك من موج — both bottles in his hands
 ];
 /** brand photos inside the card, each with a slow push-in: [start, length, file, zoom origin] */
 const PHOTOS: [number, number, string, string][] = [
   [16.2, 3.6, 'veldor-notes.jpg', '48% 60%'], // فخامة أكبر دور العطور العالمية
-  [28.2, 2.15, 'veldor-flat.jpg', '50% 45%'], // أما العطر السعودي والخليجي
   [37.2, 2.2, 'noctava.jpg', '60% 62%'], // وأكيد ذائقتنا تستاهل
 ];
 const Photo: React.FC<{t: number; at: number; len: number; src: string; origin: string}> = ({t, at, len, src, origin}) => {
@@ -263,6 +263,8 @@ const Photo: React.FC<{t: number; at: number; len: number; src: string; origin: 
   );
 };
 const OPEN_END = 3.45;
+const REACT_AT = 28.2;
+const REACT_END = 30.35;
 const inDraw = (t: number) => (t >= OPEN_END && t < 12.45) || (t >= 19.8 && t < 28.2) || (t >= 32.05 && t < 37.2);
 const inBrand = (t: number) => t >= BRAND_AT && t < BRAND_END;
 
@@ -286,12 +288,23 @@ const Story: React.FC = () => {
   const draw = inDraw(t);
   const brand = inBrand(t);
   const open = t < OPEN_END;
+  const react = t >= REACT_AT && t < REACT_END;
   return (
     <AbsoluteFill>
       <Paper />
       <Chrome />
       {open && <Opening t={t} />}
-      {!open && !draw && !brand && t < END_AT && (
+      {react && (
+        // أما العطر السعودي والخليجي عموماً — a Gulf guy drowning himself in perfume (whole frame, no zoom)
+        <Card style={{top: CARD.y + (CARD.h - 887) / 2, height: 887}}>
+          <Sequence from={sec(REACT_AT * F)} layout="none">
+            <AbsoluteFill>
+              <OffthreadVideo src={staticFile('media/reactS.mp4')} startFrom={sec(0.9)} muted style={{width: '100%', height: '100%', objectFit: 'contain'}} />
+            </AbsoluteFill>
+          </Sequence>
+        </Card>
+      )}
+      {!open && !draw && !brand && !react && t < END_AT && (
         <Card>
           {SHOTS.map(([a, l, s2, f], i) => (
             <Clip key={i} src={s2} at={a} len={l} from={f} />
