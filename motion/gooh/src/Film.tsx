@@ -190,10 +190,10 @@ const groupRows = (g: number): Row[] => {
 };
 const rowTimes = () => GROUPS.flatMap((_, g) => groupRows(g).map(rowAt));
 /** captions read absolute film time (`abs`) so they work inside any Sequence */
-const Captions: React.FC<{abs?: number}> = ({abs = 0}) => {
+const Captions: React.FC<{abs?: number; minG?: number}> = ({abs = 0, minG = 0}) => {
   const t = useT() + abs;
   const g = GROUPS.findIndex((_, i) => t >= gStart(i) && t < gEnd(i));
-  if (g < 0) return null;
+  if (g < minG) return null;
   const d = GROUPS[g];
   const light = LIGHT(g);
   const out = d.softExit ? gEnd(g) : 999;
@@ -607,7 +607,7 @@ const EndCard: React.FC = () => {
       </div>
       <Chrome light />
       <div style={{position: 'absolute', inset: 0, top: 610 - cfg.captionTop}}>
-        <Captions abs={END_AT} />
+        <Captions abs={END_AT} minG={GROUPS.length - 1} />
       </div>
     </AbsoluteFill>
   );
