@@ -9,6 +9,9 @@ const EN = 'Amiri';
 loadFont({family: AR, url: staticFile('fonts/PanoramaNaskh-Regular.otf')});
 loadFont({family: EN, url: staticFile('fonts/Amiri-Regular.ttf'), weight: '400'});
 loadFont({family: EN, url: staticFile('fonts/Amiri-Bold.ttf'), weight: '700'});
+const SANS = 'Alexandria';
+loadFont({family: SANS, url: staticFile('fonts/Alexandria-Bold.ttf'), weight: '700'});
+loadFont({family: SANS, url: staticFile('fonts/Alexandria-Medium.ttf'), weight: '500'});
 
 export const W = 1080;
 export const H = 1920;
@@ -45,7 +48,7 @@ const BRAND_AT = 13.6; // «بس خلاص» — torn orange sheet; the mark stam
 const BRAND_END = 15.35;
 const END_AT = 23.55; // «قووه بدال حيرة وين نروح» over the end card
 const FINAL_AT = 26.6;
-export const DURATION = Math.round(28.6 * F * 10) / 10;
+export const DURATION = Math.round(29.6 * F * 10) / 10;
 
 /* ───────── captions: each group = small row(s) + big row(s); words land on the voice ───────── */
 type Word = {w: string; t: number};
@@ -63,11 +66,11 @@ const GROUPS: GroupDef[] = [
   {small: [[['يطلع', 15.4], ['لك', 15.8], ['وش', 15.96], ['حولك،', 16.12]]], big: [[['وش', 16.76], ['الأشهر،', 16.92]], [['وتقييمات', 17.6], ['الناس', 18.12]]], hl: ['حولك', 'الأشهر', 'الناس']},
   {small: [[['تسوي', 19.04], ['تصويت', 19.32], ['بالتطبيق', 19.72]]], big: [[['وتخلصون', 20.28], ['الموضوع', 20.76]]], hl: ['تصويت'], instant: true},
   {small: [[['وتطلعون', 21.6], ['قبل', 22.2]]], big: [[['لا', 22.48], ['يطلع', 22.6], ['الصبح', 22.88]]], hl: ['الصبح']},
-  {small: [[['قووه', 23.64]]], big: [[['بدال', 23.98], ['حيرة', 24.34]], [['وين', 24.92], ['نروح', 25.12]]], hl: ['قووه'], instant: true},
+  {small: [], big: [[['بدال', 23.98], ['حيرة', 24.34]], [['وين', 24.92], ['نروح', 25.12]]], hl: [], instant: true},
 ];
 const toWords = (r: [string, number][]): Word[] => r.map(([w, t]) => ({w, t}));
 const LIGHT = (g: number) => g === 7 || g === 11;
-const gStart = (g: number) => (g === 0 ? 0 : GROUPS[g].small[0][0][1] - 0.2);
+const gStart = (g: number) => (g === 0 ? 0 : (GROUPS[g].small[0] ?? GROUPS[g].big[0])[0][1] - 0.2);
 const gEnd = (g: number) => (g < GROUPS.length - 1 ? gStart(g + 1) : FINAL_AT);
 
 /* ───────── paper ground ───────── */
@@ -94,8 +97,8 @@ const Paper: React.FC<{color?: string}> = ({color = C.paper}) => (
 /* ───────── frame chrome: wordmark top-right, series name top-left ───────── */
 const Chrome: React.FC<{light?: boolean}> = ({light}) => (
   <>
-    <Img src={staticFile(`brand/logoword-${light ? 'white' : 'blue'}.png`)} style={{position: 'absolute', right: 52, top: 84, width: 190}} />
-    <div dir="rtl" style={{position: 'absolute', left: 64, top: 104, fontFamily: AR, fontSize: 40, color: light ? C.beige : C.black, opacity: 0.85}}>
+    <Img src={staticFile(`brand/logoword-${light ? 'white' : 'blue'}.png`)} style={{position: 'absolute', left: 52, top: 84, width: 190}} />
+    <div dir="rtl" style={{position: 'absolute', right: 64, top: 104, fontFamily: AR, fontSize: 40, color: light ? C.beige : C.black, opacity: 0.85}}>
       {cfg.seriesName}
     </div>
   </>
@@ -113,16 +116,16 @@ const Mesh: React.FC = () => (
   />
 );
 const CARD = {x: 60, y: 720, w: 960, h: 1120};
-const Card: React.FC<{children: React.ReactNode}> = ({children}) => (
-  <div style={{position: 'absolute', left: CARD.x, top: CARD.y, width: CARD.w, height: CARD.h, borderRadius: 34, overflow: 'hidden', background: C.black, boxShadow: '0 24px 50px rgba(41,46,110,.22)'}}>
+const Card: React.FC<{children: React.ReactNode; h?: number}> = ({children, h = CARD.h}) => (
+  <div style={{position: 'absolute', left: CARD.x, top: CARD.y + (CARD.h - h) / 2, width: CARD.w, height: h, borderRadius: 34, overflow: 'hidden', background: C.black, boxShadow: '0 24px 50px rgba(41,46,110,.22)'}}>
     {children}
     <Mesh />
   </div>
 );
-const Clip: React.FC<{src: string; at: number; len: number; from: number; pos?: string}> = ({src, at, len, from, pos = 'center'}) => (
+const Clip: React.FC<{src: string; at: number; len: number; from: number; pos?: string; fit?: 'cover' | 'contain'}> = ({src, at, len, from, pos = 'center', fit = 'cover'}) => (
   <Sequence from={sec(at)} durationInFrames={sec(len) + 1} layout="none">
     <AbsoluteFill style={{filter: 'saturate(.95) contrast(1.04)'}}>
-      <OffthreadVideo src={staticFile(`media/${src}.mp4`)} startFrom={secR(from)} muted style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: pos}} />
+      <OffthreadVideo src={staticFile(`media/${src}.mp4`)} startFrom={secR(from)} muted style={{width: '100%', height: '100%', objectFit: fit, objectPosition: pos}} />
     </AbsoluteFill>
   </Sequence>
 );
@@ -208,15 +211,16 @@ const Captions: React.FC<{abs?: number}> = ({abs = 0}) => {
 /* ───────── shots inside the card (hard cuts on the voice) ───────── */
 const SHOTS: [number, number, string, number, string?][] = [
   [12.2, 1.4, 'kid', 0.2], // وللحين ما حددتوا المطعم — the kid's face (muted)
-  [15.35, 1.25, 'app', 0.4, 'top'], // يطلع لك وش حولك — the app
+  [15.35, 1.25, 'app', 0.4, '50% -330px'], // يطلع لك وش حولك — the app, slid up past the status bar + username
   [16.6, 2.4, 'popular', 0, 'top'], // from «وش الأشهر» through «وتقييمات الناس» — app screen recording (top-rated → trending)
-  [20.25, 1.3, 'deal', 0.6], // وتخلصون الموضوع — the handshake
+  [20.25, 1.3, 'deal', 0.6], // وتخلصون الموضوع — the handshake (full frame, no zoom)
+  [2.95, 1.9, 'food-shawarma', 0], // شاورما؟ أكلناه أمس — food video
+  [4.85, 1.45, 'food-burger', 2.0], // برقر؟ دسم — the cheese dunk
+  [6.3, 1.68, 'food-tacos', 1.8], // مكسيكي؟ بعيد — tacos lifted
 ];
-const PHOTOS: [number, number, string, string][] = [
-  [2.95, 1.9, 'shawarma.jpg', '50% 50%'], // شاورما؟ أكلناه أمس — real photo, like a reaction cut
-  [4.85, 1.45, 'burger.jpg', '50% 50%'], // برقر؟ دسم
-  [6.3, 1.68, 'tacos.jpg', '50% 50%'], // مكسيكي؟ بعيد
-];
+const DEAL: [number, number] = [20.25, 21.55];
+const DEAL_H = Math.round((CARD.w * 360) / 640);
+const PHOTOS: [number, number, string, string][] = [];
 /** an ink X slapped over the food photo on the «no» word */
 const FOOD_X: [number, number][] = [
   [3.8, 4.85],
@@ -260,9 +264,9 @@ const Story: React.FC = () => {
       <Chrome />
       {open && <Opening t={t} />}
       {!open && !draw && !brand && (
-        <Card>
+        <Card h={t >= DEAL[0] && t < DEAL[1] ? DEAL_H : CARD.h}>
           {SHOTS.map(([a, l, s2, f, pos], i) => (
-            <Clip key={i} src={s2} at={a} len={l} from={f} pos={pos} />
+            <Clip key={i} src={s2} at={a} len={l} from={f} pos={pos} fit={s2 === 'deal' ? 'contain' : 'cover'} />
           ))}
           {PHOTOS.map(([a, l, src, o], i) => (
             <Photo key={'p' + i} t={t} at={a} len={l} src={src} origin={o} pos="center" />
@@ -299,6 +303,11 @@ const Seal: React.FC<{t: number; at: number; size: number}> = ({t, at, size}) =>
     />
   );
 };
+const rr = (x: number, y: number, w: number, h: number, r: number) =>
+  `M${x + r} ${y} H${x + w - r} Q${x + w} ${y} ${x + w} ${y + r} V${y + h - r} Q${x + w} ${y + h} ${x + w - r} ${y + h} H${x + r} Q${x} ${y + h} ${x} ${y + h - r} V${y + r} Q${x} ${y} ${x + r} ${y} Z`;
+const PH = {x: 250, y: 660, w: 580, h: 1160};
+const ICON_Y = 1170;
+const APPS: [number, number][] = [0, 1, 2, 3].flatMap((c) => [0, 1].map((r) => [PH.x + 52 + c * 124, PH.y + 120 + r * 124] as [number, number])).concat([0, 1, 2, 3].map((c) => [PH.x + 52 + c * 124, PH.y + PH.h - 160] as [number, number]));
 const BrandScene: React.FC<{t: number}> = ({t}) => {
   const A = BRAND_AT;
   const S = 14.76; // «قووه»
@@ -308,6 +317,8 @@ const BrandScene: React.FC<{t: number}> = ({t}) => {
   const hit = t >= S - 0.08 && t < S + 0.09 ? 1 : 0;
   const push = 1 + Math.max(0, t - A) * 0.025;
   const word = p(t, S + 0.15, 0.45, ease);
+  const tap = t >= S + 0.4 && t < S + 0.55 ? 1 : 0;
+  const ring = p(t, S + 0.4, 0.45, ease);
   return (
     <AbsoluteFill>
       <AbsoluteFill style={{transform: `scale(${push}) translateY(${hit * 6}px)`}}>
@@ -315,32 +326,32 @@ const BrandScene: React.FC<{t: number}> = ({t}) => {
           <path d={TORN} fill={G.blue} />
           <path d={TORN} fill="none" stroke={C.beige} strokeOpacity={0.35} strokeWidth={3} />
         </svg>
+        {/* a phone drawn in ink: the Gooh app icon stamps onto its home screen and gets tapped */}
         <svg width={W} height={H} style={{position: 'absolute', inset: 0, opacity: rise}}>
-          {Array.from({length: 6}, (_, i) => {
-            const y = 1480 + i * 72;
-            const d = `M -60 ${y} q 70 -46 140 0 t 140 0 t 140 0 t 140 0 t 140 0 t 140 0 t 140 0 t 140 0 t 140 0`;
-            return (
-              <g key={i} transform={`translate(${Math.sin(tq * 2 + i) * 14} 0)`}>
-                <Ink t={t} at={A + 0.12 + i * 0.06} dur={0.55} w={i % 2 ? 6 : 10} color={i % 3 === 1 ? G.navy : C.beige} d={d} />
-              </g>
-            );
-          })}
-        </svg>
-        <svg width={W} height={H} style={{position: 'absolute', inset: 0}}>
+          <Ink t={t} at={A + 0.1} dur={0.5} w={9} color={C.beige} d={rr(PH.x, PH.y, PH.w, PH.h, 70)} />
+          <Ink t={t} at={A + 0.4} dur={0.2} w={9} color={C.beige} d={`M${540 - 60} ${PH.y + 44} L${540 + 60} ${PH.y + 44}`} />
+          {APPS.map(([x, y], i) => (
+            <rect key={i} x={x} y={y} width={92} height={92} rx={24} fill={C.beige} opacity={tq >= A + 0.35 + i * 0.03 ? 0.16 : 0} />
+          ))}
           {Array.from({length: 12}, (_, i) => {
-            const a = (i / 12) * Math.PI * 2;
-            const r1 = 250, r2 = 330 + (i % 2) * 40;
-            return <Ink key={i} t={t} at={S - 0.04} dur={0.25} w={7} color={C.beige} d={`M${540 + Math.cos(a) * r1} ${1010 + Math.sin(a) * r1} L${540 + Math.cos(a) * r2} ${1010 + Math.sin(a) * r2}`} />;
+            const an = (i / 12) * Math.PI * 2;
+            const r1 = 190, r2 = 240 + (i % 2) * 30;
+            return <Ink key={i} t={t} at={S - 0.04} dur={0.25} w={7} color={C.beige} d={`M${540 + Math.cos(an) * r1} ${ICON_Y + Math.sin(an) * r1} L${540 + Math.cos(an) * r2} ${ICON_Y + Math.sin(an) * r2}`} />;
           })}
         </svg>
         {t >= S - 0.08 && (
-          <div style={{position: 'absolute', left: 540 - 200, top: 1010 - 200 * MARK_R, width: 400, height: 400 * MARK_R, transform: `scale(${2.2 - 1.2 * stamp}) rotate(${(1 - stamp) * -50}deg)`, opacity: Math.min(1, stamp * 3), filter: `drop-shadow(0 ${16 * stamp}px 20px rgba(0,0,0,.3))`}}>
-            <Img src={staticFile('brand/mark-white.png')} style={{width: '100%', height: '100%'}} />
+          <div style={{position: 'absolute', left: 540 - 125, top: ICON_Y - 125, width: 250, height: 250, borderRadius: 62, background: C.beige, display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${(2.2 - 1.2 * stamp) * (1 - tap * 0.1)}) rotate(${(1 - stamp) * -30}deg)`, opacity: Math.min(1, stamp * 3), boxShadow: `0 ${18 * stamp}px 30px rgba(20,24,80,.35)`}}>
+            <Img src={staticFile('brand/mark-blue.png')} style={{width: 190, height: 190 * MARK_R}} />
           </div>
         )}
-        <div style={{position: 'absolute', left: 0, right: 0, top: 1290, display: 'flex', justifyContent: 'center', clipPath: `inset(-10% 0 -10% ${(1 - word) * 100}%)`, transform: `translateY(${(1 - word) * 20}px)`}}>
-          <Img src={staticFile('brand/logoword-white.png')} style={{width: 480}} />
-        </div>
+        {t >= S - 0.08 && (
+          <div style={{position: 'absolute', left: 0, right: 0, top: ICON_Y + 150, display: 'flex', justifyContent: 'center', opacity: word}}>
+            <Img src={staticFile('brand/logoword-white.png')} style={{width: 240}} />
+          </div>
+        )}
+        {t >= S + 0.4 && (
+          <div style={{position: 'absolute', left: 540 + 40 - 60 - ring * 70, top: ICON_Y + 40 - 60 - ring * 70, width: 120 + ring * 140, height: 120 + ring * 140, borderRadius: '50%', border: `6px solid ${C.beige}`, background: hexA(C.beige, 0.25 * (1 - ring)), opacity: 1 - ring}} />
+        )}
         <Chrome light />
       </AbsoluteFill>
       <Captions />
@@ -587,36 +598,44 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => (
 /* ───────── end card (the line «قووه بدال حيرة وين نروح» lands here) + final stamp ───────── */
 const EndCard: React.FC = () => {
   const t = useT() + END_AT;
-  const k = p(t, END_AT + 0.1, 0.8);
+  const k = p(t, END_AT + 0.1, 0.6);
   return (
     <AbsoluteFill>
       <Paper color={C.brown} />
-      <svg width={W} height={H} style={{position: 'absolute', opacity: 0.18}}>
-        {Array.from({length: 9}, (_, i) => (
-          <path key={i} d={`M -40 ${300 + i * 170} q 60 -40 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0`} fill="none" stroke={C.beige} strokeWidth={10} transform={`translate(${((q12(t) * 40) % 240) - 120} 0)`} />
-        ))}
-      </svg>
-      <div style={{position: 'absolute', left: W / 2 - 160, top: 820}}>
-        <Seal t={t} at={END_AT + 0.1} size={320} />
-      </div>
-      <div style={{position: 'absolute', left: 0, right: 0, top: 1210, display: 'flex', justifyContent: 'center', opacity: k, transform: `translateY(${(1 - k) * 30}px)`}}>
-        <Img src={staticFile('brand/logoword-white.png')} style={{width: 560}} />
+      <div style={{position: 'absolute', left: 0, right: 0, top: 330, display: 'flex', justifyContent: 'center', opacity: k, transform: `scale(${1.15 - 0.15 * k})`}}>
+        <Img src={staticFile('brand/logo-white.png')} style={{width: 760}} />
       </div>
       <Chrome light />
-      <Captions abs={END_AT} />
+      <div style={{position: 'absolute', inset: 0, top: 610 - cfg.captionTop}}>
+        <Captions abs={END_AT} />
+      </div>
     </AbsoluteFill>
   );
 };
+const APPLE = 'M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z';
 const Final: React.FC = () => {
   const t = useT();
+  const a = p(t, 0.05, 0.5, Easing.bezier(0.34, 1.4, 0.64, 1));
+  const b = p(t, 0.35, 0.5, Easing.bezier(0.34, 1.4, 0.64, 1));
+  const c = p(t, 0.6, 0.5, Easing.bezier(0.34, 1.4, 0.64, 1));
+  const caret = Math.floor(t * 2.4) % 2 === 0;
   return (
     <AbsoluteFill>
-      <Paper color={C.red} />
-      <div style={{position: 'absolute', left: W / 2 - 170, top: H / 2 - 360}}>
-        <Seal t={t} at={0} size={340} />
+      <Paper color={C.brown} />
+      <AbsoluteFill style={{background: 'radial-gradient(circle at 50% 42%, rgba(255,255,255,.12), transparent 60%)'}} />
+      <div style={{position: 'absolute', left: 0, right: 0, top: 520, display: 'flex', justifyContent: 'center', opacity: a, transform: `scale(${1.2 - 0.2 * a})`}}>
+        <Img src={staticFile('brand/logo-white.png')} style={{width: 820}} />
       </div>
-      <div style={{position: 'absolute', left: 0, right: 0, top: H / 2 + 60, display: 'flex', justifyContent: 'center', visibility: t > 0.4 ? 'visible' : 'hidden'}}>
-        <Img src={staticFile('brand/logoword-white.png')} style={{width: 480}} />
+      <div style={{position: 'absolute', left: 175, width: 730, top: 900, height: 210, borderRadius: 105, background: C.beige, boxShadow: '0 22px 40px rgba(20,24,80,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, opacity: Math.min(1, b * 2), transform: `scale(${0.7 + 0.3 * b})`}}>
+        <div style={{width: 7, height: 96, background: G.blue, borderRadius: 4, opacity: caret ? 1 : 0}} />
+        <div dir="rtl" style={{fontFamily: SANS, fontWeight: 700, fontSize: 100, color: G.navy, lineHeight: 1}}>حمّل التطبيق</div>
+      </div>
+      <div style={{position: 'absolute', left: 175, width: 730, top: 1170, height: 240, borderRadius: 40, border: `6px solid ${C.beige}`, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 40, opacity: Math.min(1, c * 2), transform: `scale(${0.7 + 0.3 * c})`}}>
+        <svg width={150} height={150} viewBox="0 0 24 24"><path d={APPLE} fill={C.beige} /></svg>
+        <div style={{display: 'flex', flexDirection: 'column', alignItems: 'flex-end'}}>
+          <div dir="rtl" style={{fontFamily: SANS, fontWeight: 500, fontSize: 54, color: C.beige, lineHeight: 1.1}}>حمّله من</div>
+          <div style={{fontFamily: SANS, fontWeight: 500, fontSize: 104, color: C.beige, lineHeight: 1.05, letterSpacing: -1}}>App Store</div>
+        </div>
       </div>
     </AbsoluteFill>
   );
@@ -642,7 +661,7 @@ export const Film: React.FC = () => (
       <Final />
     </Sequence>
     <Wipe at={END_AT} color={G.navy} />
-    <Wipe at={FINAL_AT} color={C.red} />
+    <Wipe at={FINAL_AT} color={G.navy} />
 
     <Audio src={staticFile('media/vo.wav')} />
     {rowTimes()
