@@ -2,6 +2,7 @@ import React from 'react';
 import {AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, random, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {loadFont} from '@remotion/fonts';
 import {LOGO, TM} from './logo';
+import {toNew, toOld, NEW_END} from './remap';
 
 /* ───────── Out Mark 2026 — the Mouge / Meraki / Gooh / Wafaa template laid out for 16:9:
    paper ground, captions top-right (small row + big row, words land instantly with a click),
@@ -31,7 +32,7 @@ const hexA = (hex: string, a: number) => {
 };
 
 const sec = (s: number) => Math.round(s * FPS);
-const useT = () => useCurrentFrame() / useVideoConfig().fps;
+const useT = () => toOld(useCurrentFrame() / useVideoConfig().fps);
 const ease = Easing.bezier(0.25, 1, 0.5, 1);
 const inOut = Easing.bezier(0.65, 0, 0.35, 1);
 const pop = Easing.bezier(0.34, 1.4, 0.64, 1);
@@ -50,7 +51,7 @@ const BRAND_END = 21.24;
 const FINAL_AT = a3(31.0); // «شكرًا لكل شخص…»
 const FINAL_S = a3(31.12);
 export const END = a3(36.72) + 1.9;
-export const DURATION = END;
+export const DURATION = NEW_END;
 
 /* ───────── captions ───────── */
 type Word = {w: string; t: number};
@@ -82,7 +83,7 @@ const RAW: RawGroup[] = [
   {small: [[['إيه', 63.84], ['نعم…', 64.08]]], big: [[['حتى', 64.88]], [['بالأعـــلاف!', 65.24]]], hl: ['بالأعـــلاف!']},
   // ── part 2
   {off: P2, small: [[['طيب…', 0.0], ['مين', 0.92]]], big: [[['ورا', 1.06], ['كل', 1.3]], [['هالشغـــل؟', 1.49]]], hl: ['هالشغـــل؟']},
-  {off: P2, small: [[['عبدالله؟', 2.28], ['حملة', 3.2], ['الشهر،', 3.6]]], big: [[['عنده', 4.24], ['أسبوع:', 4.48]], [['أبيه', 5.28], ['الحيييين!', 5.8]]], hl: ['الحيييين!']},
+  {off: P2, small: [[['عبدالله؟', 2.28], ['حملة', 3.2], ['الشهر،', 3.6]]], big: [[['عنده', 4.24], ['أسبوع:', 4.48]], [['أبيه', 5.28], ['الحيـــن!', 5.8]]], hl: ['الحيـــن!']},
   {off: P2, small: [[['عبدالعزيز؟', 7.28]]], big: [[['واتساب…', 8.32]], [['ما', 9.2], ['يوقّف', 9.32]]], hl: ['واتساب…']},
   {off: P2, small: [[['شموخ؟', 10.2]]], big: [[['التصاميم،', 11.04]], [['وش', 11.92], ['صار', 12.12], ['عليها؟', 12.36]]], hl: ['التصاميم،']},
   {off: P2, small: [[['أحمد؟', 12.96]]], big: [[['المحتوى', 13.84], ['معتمد؟', 14.36]], [['أكيد', 15.2], ['معتمـــد؟', 15.56]]], hl: ['معتمد؟']},
@@ -96,8 +97,8 @@ const RAW: RawGroup[] = [
   {off: P2, small: [[['لولو؟', 34.36]]], big: [[['الصبح', 35.12], ['عقار،', 35.6]], [['والعصر', 36.28], ['سمبوسة،', 36.76]]], hl: ['عقار،', 'سمبوسة،']},
   {off: P2, small: [[['وآخر', 37.52], ['الدوام', 37.88]]], big: [[['جلابيـــات!', 38.4]]], hl: ['جلابيـــات!']},
   {off: P2, small: [[['عماد؟', 39.44]]], big: [[['ارفع', 40.28], ['على', 40.68]], [['جســر!', 40.88]]], hl: ['جســر!']},
-  {off: P2, small: [[['أحمد', 41.56], ['المطوع؟', 41.88]]], big: [[['إذا', 42.68], ['دخل', 43.08], ['ومعه', 43.36], ['كيس…', 43.68]], [['جتنا', 44.4], ['قهوة', 44.72], ['جديدة!', 45.04]]], hl: ['قهوة']},
-  {off: P2, small: [[['ومحمد', 45.84], ['المصري؟', 46.24]]], big: [[['اعملّي', 47.08], ['أهو', 47.48]], [['معـــاك!', 47.8]]], hl: ['معـــاك!']},
+  {off: P2, small: [[['أحمد', 41.56], ['المطوّع؟', 41.88]]], big: [[['إذا', 42.68], ['دخل', 43.08], ['ومعه', 43.36], ['كيس…', 43.68]], [['جتنا', 44.4], ['قهوة', 44.72], ['جديدة!', 45.04]]], hl: ['قهوة']},
+  {off: P2, small: [[['ومحمد', 45.84], ['المصري؟', 46.24]]], big: [[['اعملّي', 47.08], ['أهوه', 47.48]], [['معـــاك!', 47.8]]], hl: ['معـــاك!']},
   {off: P2, small: [[['ومصطفى؟', 48.68]]], big: [[['الله', 49.56], ['يدبّر', 49.88]], [['الصالـــح', 50.24]]], hl: ['الصالـــح']},
   {off: P2, small: [[['وقسم', 51.16], ['المؤثرين؟', 51.52]]], big: [[['رابعة', 52.56], ['ولمى…', 53.0]]], hl: ['رابعة', 'ولمى…']},
   {off: P2, small: [[['فوق', 53.56]]], big: [[['٢٨٠٠', 53.88], ['إعلان،', 55.08]], [['بسنة', 55.48], ['وحدة!', 55.92]]], hl: ['٢٨٠٠']},
@@ -109,12 +110,12 @@ const RAW: RawGroup[] = [
   {off: P3, small: [[['وبهالسنة،', 0.0], ['انتقلنا', 0.84]]], big: [[['لمكتب', 1.44], ['جديد،', 1.92]], [['وكبر', 2.76], ['فريقنـــا', 3.24]]], hl: ['جديد،']},
   {off: P3, small: [[['حبيب؟', 4.16]]], big: [[['سافـــر…', 4.96]], [['بس', 5.92], ['الله', 6.16], ['عوّضنا', 6.44]]], hl: ['عوّضنا']},
   {off: P3, small: [[['تدرون', 7.28], ['بمين؟', 7.64]]], big: [[['طير', 8.32], ['شلوى…', 8.64]], [['مـــراد!', 9.4]]], hl: ['مـــراد!']},
-  {off: P3, small: [[['وجايزة', 10.32], ['السنة', 10.88], ['الكبرى…', 11.2]]], big: [[['أبيه', 12.0]], [['الحيييين!', 12.48]]], hl: ['الحيييين!']},
+  {off: P3, small: [[['وجايزة', 10.32], ['السنة', 10.88], ['الكبرى…', 11.2]]], big: [[['أبيه', 12.0]], [['الحيـــن!', 12.48]]], hl: ['الحيـــن!']},
   {off: P3, small: [[['تروح', 13.84], ['لـ…', 14.36]]], big: [[['أبو', 14.76]], [['عبدالمحســـن!', 15.0]]], hl: ['عبدالمحســـن!']},
   {off: P3, small: [[['بعد', 16.16], ['كل', 16.44], ['هالمزح…', 16.6]]], big: [[['ورا', 17.48], ['كل', 17.72], ['كارت', 17.92], ['بتريلو،', 18.24]], [['كان', 19.12], ['فيه', 19.36], ['شخص', 19.52], ['يشتغل', 19.86]]], hl: ['شخص']},
   {off: P3, small: [[['يمكن', 20.8], ['اختلفنا،', 21.12]]], big: [[['ويمكن', 22.04], ['ضغطنا', 22.4]], [['على', 22.8], ['بعض،', 23.0]]], hl: ['ضغطنا']},
   {off: P3, small: [[['ويمكن', 23.72], ['سمعنا', 24.12]]], big: [[['كلمة', 24.52], ['تعديل', 24.88]], [['أكثر', 25.36], ['من', 25.76], ['أسمائنا…', 25.96]]], hl: ['تعديل']},
-  {off: P3, small: [[['بس', 27.0], ['كل', 27.16], ['واحد', 27.36], ['فينا،', 27.68]]], big: [[['له', 28.52], ['دور', 28.68], ['باللي', 28.96]], [['وصلت', 29.2], ['له', 29.6], ['أوت', 29.72], ['مارك', 30.0], ['اليوم', 30.32]]], hl: ['أوت', 'مارك']},
+  {off: P3, small: [[['بس', 27.0], ['كل', 27.16], ['واحد', 27.36], ['فينا،', 27.68]]], big: [[['له', 28.52], ['دور', 28.68], ['باللي', 28.96]], [['وَصَلَت', 29.2], ['له', 29.6], ['أوت', 29.72], ['مارك', 30.0], ['اليوم', 30.32]]], hl: ['أوت', 'مارك']},
   {off: P3, small: [[['شكرًا', 31.12], ['لكل', 31.64], ['شخص', 32.0]]], big: [[['كان', 32.32], ['جزء', 32.56], ['من', 32.84]], [['هالحكايـــة', 32.96]]], hl: ['هالحكايـــة'], light: true},
   {off: P3, small: [[['والقادم…', 34.08]]], big: [[['بإذن', 35.0], ['الله،', 35.36]], [['أكبـــر', 36.08]]], hl: ['أكبـــر'], light: true},
 ];
@@ -183,7 +184,7 @@ const Card: React.FC<{children: React.ReactNode; bg?: string; w?: number; h?: nu
   </div>
 );
 const Meme: React.FC<{src: string; at: number; len: number; from?: number; pos?: string}> = ({src, at, len, from = 0, pos = 'center'}) => (
-  <Sequence from={sec(at)} durationInFrames={sec(len)} layout="none">
+  <Sequence from={sec(toNew(at))} durationInFrames={sec(toNew(at + len) - toNew(at))} layout="none">
     <AbsoluteFill style={{filter: 'saturate(.95) contrast(1.04)'}}>
       <OffthreadVideo src={staticFile(`media/${src}.mp4`)} startFrom={sec(from)} muted style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: pos}} />
     </AbsoluteFill>
@@ -271,17 +272,16 @@ const Pop: React.FC<{t: number; at: number; x: number; y: number; s?: number; ch
 };
 const Label: React.FC<{t: number; at: number; x: number; y: number; text: string; color?: string; size?: number; font?: string}> = ({t, at, x, y, text, color = INK, size = 64, font = AR}) =>
   q12(t) >= at ? (
-    <text x={x} y={y} fontFamily={font} fontSize={size} fill={color} textAnchor="middle" direction="rtl" style={{WebkitTextStroke: font === AR ? `1.4px ${color}` : undefined}} fontWeight={font === SANS ? 700 : undefined}>
+    <text x={x} y={y} fontFamily={font} fontSize={size} fill={color} textAnchor="middle" direction="rtl" wordSpacing="0.28em" style={{WebkitTextStroke: font === AR ? `1.4px ${color}` : undefined}} fontWeight={font === SANS ? 700 : undefined}>
       {text}
     </text>
   ) : null;
 const Stamp: React.FC<{t: number; at: number; x: number; y: number; text: string; w?: number; color?: string; rot?: number; size?: number}> = ({t, at, x, y, text, w = 360, color = B.purple, rot = -10, size = 92}) => {
-  const k = p(t, at, 0.3, Easing.bezier(0.34, 1.7, 0.64, 1));
-  if (k <= 0) return null;
+  if (t < at) return null;
   return (
-    <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${2 - k})`} opacity={Math.min(1, k * 3)}>
+    <g transform={`translate(${x} ${y}) rotate(${rot})`}>
       <rect x={-w / 2} y={-size * 0.78} width={w} height={size * 1.36} rx={16} fill={C.fill} stroke={color} strokeWidth={10} />
-      <text x={0} y={size * 0.3} fontFamily={AR} fontSize={size} fill={color} textAnchor="middle" direction="rtl">
+      <text x={0} y={size * 0.3} fontFamily={AR} fontSize={size} fill={color} textAnchor="middle" direction="rtl" wordSpacing="0.28em">
         {text}
       </text>
     </g>
@@ -375,10 +375,10 @@ const TrelloReel: React.FC<{t: number; at: number; spin: number; stop: number}> 
       <Boil t={t} seed="reel">
         <path d={rr(-300, -220, 600, 440, 34)} fill={C.fill} stroke={INK} strokeWidth={8} />
         <path d="M-266 -220 H266 Q300 -220 300 -186 V-110 H-300 V-186 Q-300 -220 -266 -220 Z" fill={B.purple} stroke={INK} strokeWidth={8} />
-        <text x={0} y={-146} fontFamily={AR} fontSize={52} fill={C.light} textAnchor="middle" direction="rtl">تاسك اليوم بتريلو</text>
+        <text x={0} y={-146} fontFamily={AR} fontSize={52} fill={C.light} textAnchor="middle" direction="rtl" wordSpacing="0.28em">تاسك اليوم بتريلو</text>
         <rect x={-230} y={-60} width={460} height={190} rx={26} fill="none" stroke={B.purple} strokeWidth={10} />
         <g transform={`translate(0 ${tq >= spin && tq < stop ? ((tq * 12) % 2) * 14 - 7 : 0}) scale(${jolt})`}>
-          <text x={0} y={70} fontFamily={AR} fontSize={110} fill={INK} textAnchor="middle" direction="rtl" style={{WebkitTextStroke: `2px ${INK}`}}>
+          <text x={0} y={70} fontFamily={AR} fontSize={110} fill={INK} textAnchor="middle" direction="rtl" wordSpacing="0.28em" style={{WebkitTextStroke: `2px ${INK}`}}>
             {word}
           </text>
         </g>
@@ -424,7 +424,7 @@ const Tag: React.FC<{t: number; at: number; name: string; role?: string}> = ({t,
 };
 const CW = CARD.w;
 const CH = CARD.h;
-const Photo: React.FC<{t: number; at: number; src: string; pos?: string; name?: string; role?: string; tagAt?: number; children?: React.ReactNode}> = ({t, at, src, pos = '50% 35%', name, role, tagAt, children}) => {
+const Photo: React.FC<{t: number; at: number; src: string; pos?: string; name?: string; role?: string; tagAt?: number; children?: React.ReactNode; extra?: React.ReactNode}> = ({t, at, src, pos = '50% 35%', name, role, tagAt, children, extra}) => {
   const z = 1.02 + 0.06 * clamp((t - at) / 6);
   const k = p(q12(t), at, 0.22, pop);
   return (
@@ -437,6 +437,7 @@ const Photo: React.FC<{t: number; at: number; src: string; pos?: string; name?: 
                 {children}
               </svg>
             )}
+            {extra}
             {name && <Tag t={t} at={tagAt ?? at} name={name} role={role} />}
           </>
         }
@@ -446,6 +447,13 @@ const Photo: React.FC<{t: number; at: number; src: string; pos?: string; name?: 
     </div>
   );
 };
+/** the hot-chocolate sticky note, slapped onto Mustafa's photo */
+const Note: React.FC<{t: number; at: number}> = ({t, at}) =>
+  q12(t) >= at ? (
+    <div style={{position: 'absolute', left: 30, top: 30, width: 250, height: 330, background: '#fff', padding: 8, border: `4px solid ${INK}`, borderRadius: 8, transform: 'rotate(-8deg)', boxShadow: `6px 6px 0 ${INK}`}}>
+      <Img src={staticFile('team-src/mustafa-note.jpg')} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+    </div>
+  ) : null;
 /** a grid of polaroids popping in (team walls) */
 const Wall: React.FC<{t: number; at: number; list: string[]; cols: number; tw: number; th: number; step?: number; gap?: number; cy?: number}> = ({t, at, list, cols, tw, th, step = 0.09, gap = 22, cy = SY}) => {
   const rows = Math.ceil(list.length / cols);
@@ -474,7 +482,7 @@ const Bubble: React.FC<{t: number; at: number; x: number; y: number; text: strin
   <Pop t={t} at={at} x={x} y={y}>
     <path d={rr(-w / 2, -size * 0.95, w, size * 1.9, 26)} fill={fill} stroke={INK} strokeWidth={5} />
     <path d={tail === 'r' ? `M${w / 2 - 50} ${size * 0.92} l30 34 l-2 -34` : `M${-w / 2 + 50} ${size * 0.92} l-30 34 l2 -34`} fill={fill} stroke={INK} strokeWidth={5} strokeLinejoin="round" />
-    <text x={0} y={size * 0.34} fontFamily={AR} fontSize={size} fill={color} textAnchor="middle" direction="rtl">
+    <text x={0} y={size * 0.34} fontFamily={AR} fontSize={size} fill={color} textAnchor="middle" direction="rtl" wordSpacing="0.28em">
       {text}
     </text>
   </Pop>
@@ -490,7 +498,7 @@ const Menu: React.FC<{n: string}> = ({n}) => (
   <g>
     <path d={rr(-95, -130, 190, 260, 16)} fill={C.fill} stroke={INK} strokeWidth={6} />
     <path d="M-79 -130 H79 Q95 -130 95 -114 V-74 H-95 V-114 Q-95 -130 -79 -130 Z" fill={B.purple} stroke={INK} strokeWidth={6} />
-    <text x={0} y={-86} fontFamily={AR} fontSize={36} fill={C.light} textAnchor="middle" direction="rtl">منيو</text>
+    <text x={0} y={-86} fontFamily={AR} fontSize={36} fill={C.light} textAnchor="middle" direction="rtl" wordSpacing="0.28em">منيو</text>
     <path d="M-60 -30 H60 M-60 10 H40 M-60 50 H60 M-60 90 H20" stroke={hexA(INK, 0.35)} strokeWidth={10} strokeLinecap="round" />
     <circle cx={60} cy={96} r={26} fill={B.lilac} stroke={INK} strokeWidth={4} />
     <text x={60} y={108} fontFamily={SANS} fontWeight={700} fontSize={34} fill={INK} textAnchor="middle">{n}</text>
@@ -519,7 +527,7 @@ const Store: React.FC<{t: number; at: number}> = ({t, at}) => (
     <Ink t={t} at={at + 0.18} d={rr(-200, 30, 110, 90, 8) + ' ' + rr(90, 30, 110, 90, 8)} fill="#CFE6F3" w={6} />
     <Ink t={t} at={at + 0.04} d={rr(-170, -210, 340, 84, 14)} fill={INK} w={6} />
     {q12(t) >= at + 0.3 && (
-      <text x={0} y={-152} fontFamily={AR} fontSize={52} fill={C.light} textAnchor="middle" direction="rtl">ريف العرب</text>
+      <text x={0} y={-152} fontFamily={AR} fontSize={52} fill={C.light} textAnchor="middle" direction="rtl" wordSpacing="0.28em">ريف العرب</text>
     )}
   </Boil>
 );
@@ -548,7 +556,7 @@ const Sack: React.FC<{t: number; at: number}> = ({t, at}) => (
     <Ink t={t} at={at + 0.1} d="M-90 -140 Q0 -110 90 -140" w={12} color="#8C6A3A" />
     <Ink t={t} at={at + 0.15} d={rr(-110, -30, 220, 120, 14)} fill={C.fill} w={6} />
     {q12(t) >= at + 0.3 && (
-      <text x={0} y={52} fontFamily={AR} fontSize={70} fill={B.purple} textAnchor="middle" direction="rtl" style={{WebkitTextStroke: `1.5px ${B.purple}`}}>أعلاف</text>
+      <text x={0} y={52} fontFamily={AR} fontSize={70} fill={B.purple} textAnchor="middle" direction="rtl" wordSpacing="0.28em" style={{WebkitTextStroke: `1.5px ${B.purple}`}}>أعلاف</text>
     )}
     <Ink t={t} at={at + 0.3} d="M-230 190 Q-240 60 -210 -40 M-210 -40 l-24 -20 M-214 0 l-26 -16 M-220 50 l-26 -14 M-210 -40 l18 -26 M-214 0 l22 -20" w={6} color="#B08A3E" />
     <Ink t={t} at={at + 0.35} d="M230 190 Q240 60 210 -40 M210 -40 l24 -20 M214 0 l26 -16 M220 50 l26 -14 M210 -40 l-18 -26 M214 0 l-22 -20" w={6} color="#B08A3E" />
@@ -560,7 +568,7 @@ const NameCard: React.FC<{t: number; at: number; x: number; y: number; name: str
     <path d={rr(-122, -172, 244, 260, 8)} fill={B.lilac} stroke={INK} strokeWidth={4} />
     <circle cx={0} cy={-70} r={50} fill={B.purple} />
     <path d="M-90 88 Q-90 -10 0 -10 Q90 -10 90 88 Z" fill={B.purple} />
-    <text x={0} y={160} fontFamily={AR} fontSize={60} fill={INK} textAnchor="middle" direction="rtl" style={{WebkitTextStroke: `1.4px ${INK}`}}>
+    <text x={0} y={160} fontFamily={AR} fontSize={60} fill={INK} textAnchor="middle" direction="rtl" wordSpacing="0.28em" style={{WebkitTextStroke: `1.4px ${INK}`}}>
       {name}
     </text>
     {crown !== undefined && q12(t) >= crown && <path d="M-70 -170 L-80 -250 L-36 -206 L0 -270 L36 -206 L80 -250 L70 -170 Z" fill="#F2C14E" stroke={INK} strokeWidth={6} strokeLinejoin="round" />}
@@ -686,7 +694,7 @@ const ST: Scene[] = [
   )},
   {a: 35.76, b: 38.44, card: true, el: () => <Card><Meme src="monkey" at={35.76} len={2.7} from={0.2} /></Card>},
   {a: 38.44, b: 44.76, card: true, el: (t) => (
-    <Photo t={t} at={38.44} src="muath-ahmad" pos="50% 50%" name="أحمد ومعاذ" role="خبراء العقار" tagAt={39.4}>
+    <Photo t={t} at={38.44} src="muath-ahmad" pos="100% 50%" name="أحمد ومعاذ" role="خبراء العقار" tagAt={39.4}>
       <Stamp t={t} at={43.84} x={CW / 2} y={150} text="فرص!" w={300} rot={-9} />
     </Photo>
   )},
@@ -845,7 +853,7 @@ const ST: Scene[] = [
         return (
           <Pop key={d} t={t} at={a2(28.0 + i * 0.1)} x={x} y={110}>
             <path d={rr(-66, -60, 132, 120, 16)} fill={i === 4 ? B.lilac : C.fill} stroke={INK} strokeWidth={5} />
-            <text y={14} fontFamily={AR} fontSize={36} fill={INK} textAnchor="middle" direction="rtl">{d}</text>
+            <text y={14} fontFamily={AR} fontSize={36} fill={INK} textAnchor="middle" direction="rtl" wordSpacing="0.28em">{d}</text>
             {i < 4 && q12(t) >= a2(28.6 + i * 0.08) && <path d="M-22 34 l12 12 l26 -26" stroke="#2E9E5B" strokeWidth={7} fill="none" strokeLinecap="round" />}
           </Pop>
         );
@@ -887,12 +895,12 @@ const ST: Scene[] = [
     </Photo>
   )},
   {a: a2(41.54), b: a2(45.82), card: true, el: (t) => (
-    <Photo t={t} at={a2(41.54)} src="mutawa" pos="50% 40%" name="أحمد المطوع" role="خبير القهوة">
+    <Photo t={t} at={a2(41.54)} src="mutawa" pos="50% 40%" name="أحمد المطوّع" role="خبير القهوة">
       <Pop t={t} at={a2(43.68)} x={170} y={170} rot={-8}>
         <path d="M-80 -110 H80 L96 120 Q96 140 76 140 H-76 Q-96 140 -96 120 Z" fill="#8B5A3C" stroke={INK} strokeWidth={6} />
         <path d="M-80 -110 L-60 -140 H60 L80 -110" fill="#6E4329" stroke={INK} strokeWidth={6} />
         <path d={rr(-60, -20, 120, 70, 10)} fill={B.lilac} stroke={INK} strokeWidth={4} />
-        <text y={26} fontFamily={AR} fontSize={36} fill={INK} textAnchor="middle" direction="rtl">قهوة</text>
+        <text y={26} fontFamily={AR} fontSize={36} fill={INK} textAnchor="middle" direction="rtl" wordSpacing="0.28em">قهوة</text>
       </Pop>
       <Sparkle t={t} at={a2(44.72)} x={300} y={70} />
       <Sparkle t={t} at={a2(44.9)} x={60} y={40} r={20} />
@@ -900,12 +908,11 @@ const ST: Scene[] = [
   )},
   {a: a2(45.82), b: a2(48.66), card: true, el: (t) => (
     <Photo t={t} at={a2(45.82)} src="masri" pos="50% 40%" name="محمد المصري">
-      <Bubble t={t} at={a2(47.08)} x={230} y={120} text="اعملّي أهو!" w={360} size={54} fill={B.lilac} tail="l" />
+      <Bubble t={t} at={a2(47.08)} x={230} y={120} text="اعملّي أهوه معاك!" w={480} size={48} fill={B.lilac} tail="l" />
     </Photo>
   )},
-  {a: a2(48.66), b: a2(49.5), card: true, el: (t) => <Photo t={t} at={a2(48.66)} src="mustafa-note" pos="50% 50%" />},
-  {a: a2(49.5), b: a2(51.14), card: true, el: (t) => (
-    <Photo t={t} at={a2(49.5)} src="mustafa" pos="50% 25%" name="مصطفى" role="رجل المهمات المستحيلة">
+  {a: a2(48.66), b: a2(51.14), card: true, el: (t) => (
+    <Photo t={t} at={a2(48.66)} src="mustafa" pos="50% 25%" name="مصطفى" role="رجل المهمات المستحيلة" extra={<Note t={t} at={a2(49.56)} />}>
       <Sparkle t={t} at={a2(50.24)} x={150} y={110} />
       <Sparkle t={t} at={a2(50.4)} x={640} y={170} r={20} />
     </Photo>
@@ -1013,7 +1020,7 @@ const ST: Scene[] = [
       <Wall t={t} at={a3(17.48)} list={ALL.slice(0, 12)} cols={4} tw={170} th={210} step={0.14} gap={18} />
     </>
   )},
-  {a: a3(20.78), b: a3(22.02), card: true, el: (t) => <Photo t={t} at={a3(20.78)} src="muath-ahmad" pos="50% 50%" />},
+  {a: a3(20.78), b: a3(22.02), card: true, el: (t) => <Photo t={t} at={a3(20.78)} src="muath-ahmad" pos="100% 50%" />},
   {a: a3(22.02), b: a3(23.7), card: true, el: (t) => <Photo t={t} at={a3(22.02)} src="rahaf-2" pos="50% 35%" />},
   {a: a3(23.7), b: a3(26.98), card: true, el: (t) => (
     <Photo t={t} at={a3(23.7)} src="ruba-designer" pos="50% 40%">
@@ -1133,7 +1140,7 @@ const Story: React.FC = () => {
 };
 
 const SFX: React.FC<{at: number; src: string; v: number; len?: number}> = ({at, src, v, len = 0.6}) => (
-  <Sequence from={sec(at)} durationInFrames={sec(len)}>
+  <Sequence from={sec(toNew(at))} durationInFrames={sec(len)}>
     <Audio src={staticFile(`sfx/${src}.wav`)} volume={v} />
   </Sequence>
 );
@@ -1145,7 +1152,7 @@ export const Film: React.FC = () => (
     <Wipe at={P3} color={B.black} />
     <Audio src={staticFile('media/vo.wav')} />
     {rowTimes()
-      .filter((x) => x >= 0 && x < END)
+      .filter((x) => x >= 0 && x < END - 0.5)
       .map((x, i) => <SFX key={i} at={x} src="click" v={cfg.clickVolume} len={0.3} />)}
     {ST.filter((s) => !s.card && s.a > 0.5).map((s, i) => <SFX key={'pp' + i} at={s.a + 0.02} src="pop" v={0.16} len={0.5} />)}
     {[0.02].map((x) => <SFX key="p0" at={x} src="pop" v={0.16} />)}
