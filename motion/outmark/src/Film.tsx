@@ -1151,13 +1151,9 @@ export const Film: React.FC = () => (
     <Wipe at={P2} color={B.purple} />
     <Wipe at={P3} color={B.black} />
     <Audio src={staticFile('media/vo.wav')} />
-    {rowTimes()
+    {GROUPS.flatMap((g) => [...g.small, ...g.big].flat())
+      .map(([, x]) => x)
       .filter((x) => x >= 0 && x < END - 0.5)
-      .map((x, i) => <SFX key={i} at={x} src="click" v={cfg.clickVolume} len={0.3} />)}
-    {ST.filter((s) => !s.card && s.a > 0.5).map((s, i) => <SFX key={'pp' + i} at={s.a + 0.02} src="pop" v={0.16} len={0.5} />)}
-    {[0.02].map((x) => <SFX key="p0" at={x} src="pop" v={0.16} />)}
-    {STAMPS.map((x, i) => <SFX key={'st' + i} at={x} src="thunk" v={0.22} len={0.7} />)}
-    {[BRAND_S, FINAL_S].map((x, i) => <SFX key={'br' + i} at={x} src="thunk" v={0.38} len={0.8} />)}
-    {[BRAND_END, P2, P3].map((x, i) => <SFX key={'w' + i} at={x - 0.3} src="swoosh" v={0.25} len={0.8} />)}
+      .map((x, i) => <SFX key={i} at={x - 0.01} src="click" v={0.035} len={0.25} />)}
   </AbsoluteFill>
 );
