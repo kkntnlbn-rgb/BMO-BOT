@@ -23,7 +23,7 @@ const INK = B.black;
 const C = {paper: '#E7E1EA', accent: B.purple, light: '#FFFFFF', text: B.black, fill: '#FBF8FD', soft: '#BFB2D9'};
 const cfg = {
   paperGrain: 0.5, meshSize: 7,
-  smallSize: 62, bigSize: 104, boldness: 0.024, captionTop: 196, captionRight: 96, captionLeft: 1010,
+  smallSize: 76, bigSize: 128, boldness: 0.024, captionTop: 196, captionRight: 96, captionLeft: 990,
   seriesName: 'حصاد ٢٠٢٦', clickVolume: 0.09,
 };
 const hexA = (hex: string, a: number) => {
@@ -1154,6 +1154,6 @@ export const Film: React.FC = () => (
     {GROUPS.flatMap((g) => [...g.small, ...g.big].flat())
       .map(([, x]) => x)
       .filter((x) => x >= 0 && x < END - 0.5)
-      .map((x, i) => <SFX key={i} at={x - 0.01} src="click" v={0.035} len={0.25} />)}
+      .map((x, i) => <SFX key={i} at={x - 0.01} src="click" v={0.065} len={0.25} />)}
   </AbsoluteFill>
 );
