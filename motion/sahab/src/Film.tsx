@@ -371,7 +371,6 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
               <Door t={t} at={w(1, 2)} x={690} y={1450} w={160} />
             </House>
             <Lantern t={t} at={w(2, 0)} x={580} y={1330} s={0.9} />
-            <Steam t={t} at={w(2, 1)} x={360} y={1090} n={3} color="#FFFFFF" />
             <Pop t={t} at={w(3, 0)} x={540} y={940} r={-4}>
               <rect x={-190} y={-62} width={380} height={112} rx={16} fill={C.beige} stroke={C.red} strokeWidth={6} filter="url(#pp)" />
               <text y={24} fontFamily={AR} fontSize={70} fill={C.red} textAnchor="middle">المدينة المنورة</text>
@@ -404,7 +403,6 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
             <Fire t={t} at={w(7, 1)} x={560} y={1730} s={0.8} />
             <Pot t={t} at={w(7, 1)} x={560} y={1610} s={0.9} />
             <Ink t={t} at={w(7, 1) + 0.2} d="M330 1340 L520 1580" w={16} color={WOOD} dur={0.3} />
-            <Steam t={t} at={w(7, 1) + 0.2} x={560} y={1560} n={3} />
           </Boil>
         )}
         {inG(4, 5) && (
@@ -416,7 +414,6 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
             <Fire t={t} at={-1} x={500} y={1730} s={0.8} />
             <Pot t={t} at={-1} x={500} y={1610} s={0.9} />
             <Ink t={t} at={-1} d="M270 1340 L460 1580" w={16} color={WOOD} />
-            <Steam t={t} at={g(4)} x={500} y={1560} n={3} />
             <Pop t={t} at={w(9, 2)} x={500} y={1180} r={-6}>
               <circle r={120} fill={C.beige} stroke={C.red} strokeWidth={7} filter="url(#pp)" />
               <path d="M-50 -10 L50 -10 L50 70 L-50 70 Z" fill={cfg.gold} stroke={INK} strokeWidth={6} />
@@ -445,7 +442,6 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
                 <g>
                   <Person t={t} at={w(11, 1)} src="father" x={fx - 150} y={960 + bob} h={770} />
                   <Pot t={t} at={w(11, 1)} x={fx - 35} y={1335 + bob} s={0.5} />
-                  <Steam t={t} at={w(11, 1) + 0.1} x={fx - 35} y={1310 + bob} n={3} s={0.7} />
                 </g>
               );
             })()}
@@ -470,7 +466,6 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
             <Ink t={t} at={g(6) - 1} d={R(380, 1540, 620, 190)} fill={WOOD} />
             <Ink t={t} at={g(6) - 1} d={R(360, 1520, 660, 26)} fill={WOOD_D} />
             <Pop t={t} at={w(12, 1)} x={700} y={1470}><Pot t={t} at={-1} x={0} y={0} s={0.7} /></Pop>
-            <Steam t={t} at={w(12, 1) + 0.1} x={700} y={1440} n={3} s={0.8} />
           </Boil>
         )}
         {inG(7, 8) && (
@@ -496,11 +491,6 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
               );
             })()}
             {/* the scent runs ahead of him, then fills the alley */}
-            <Steam t={t} at={w(14, 1)} x={560} y={1420} n={3} s={0.9} color="#FFFFFF" />
-            <Steam t={t} at={w(15, 0)} x={780} y={1360} n={3} s={0.9} color="#FFFFFF" />
-            <Steam t={t} at={w(15, 2)} x={300} y={1150} n={3} s={0.8} color="#FFFFFF" />
-            <Steam t={t} at={w(15, 3)} x={630} y={1150} n={3} s={0.8} color="#FFFFFF" />
-            <Steam t={t} at={w(15, 4)} x={960} y={1150} n={3} s={0.8} color="#FFFFFF" />
           </Boil>
         )}
         {t >= g(8) && t < w(17, 2) - 0.05 && (
@@ -597,11 +587,6 @@ const EndCard: React.FC<{t: number}> = ({t}) => {
   return (
     <AbsoluteFill>
       <Paper color={C.red} />
-      <svg width={W} height={H} style={{position: 'absolute', opacity: 0.12}}>
-        {Array.from({length: 10}, (_, i) => (
-          <path key={i} d={`M -60 ${260 + i * 170} q 135 ${(random('eg' + i) - 0.5) * 80} 270 0 t 270 0 t 270 0 t 270 0 t 270 0`} fill="none" stroke={C.beige} strokeWidth={6} transform={`translate(${((tq * 30) % 270) - 135} 0)`} />
-        ))}
-      </svg>
       <div style={{position: 'absolute', left: 140, top: 760, width: 800, height: 560, borderRadius: 40, background: '#FFF8EA', border: `5px solid ${cfg.gold}`, boxShadow: '0 24px 50px rgba(0,0,0,.3)', opacity: Math.min(1, k * 2), transform: `scale(${1.3 - 0.3 * k})`, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
         <Img src={staticFile('scenes/logo.png')} style={{width: 640}} />
       </div>
@@ -655,6 +640,37 @@ const Story: React.FC = () => {
   );
 };
 
+
+/* ───────── original sound design (synthesised for this film: Hijaz oud plucks, fire, pot, crickets, paper) ───────── */
+const Fx: React.FC<{at: number; src: string; v: number; len?: number; loop?: boolean}> = ({at, src, v, len = 3, loop}) =>
+  at < 0 ? null : (
+    <Sequence from={sec(at)} durationInFrames={Math.max(1, sec(len))}>
+      <Audio src={staticFile(`sfx/${src}.wav`)} volume={(f) => (loop ? v * Math.min(1, f / 12, (sec(len) - f) / 12) : v)} loop={loop} />
+    </Sequence>
+  );
+const SoundDesign: React.FC = () => {
+  const w = wordAt;
+  const g = gStart;
+  const list: React.ReactNode[] = [];
+  for (let i = 1; i <= 11; i++) list.push(<Fx key={'pp' + i} at={g(i) - 0.05} src={`paper${i % 4}`} v={0.16} len={0.5} />);
+    list.push(<Fx key="dome" at={w(5, 1)} src="hijaz-dome" v={0.32} len={3.2} />);
+  list.push(<Fx key="fire" at={w(7, 1)} src="fire" v={0.14} len={g(5) - w(7, 1)} loop />);
+  list.push(<Fx key="bub" at={w(7, 1) + 0.2} src="bubble" v={0.12} len={g(5) - w(7, 1) - 0.2} loop />);
+  [w(6, 1), w(8, 0), w(11, 1), w(9, 2), w(3, 0)].forEach((x, i) => list.push(<Fx key={'tok' + i} at={x} src="tok" v={0.22} len={0.2} />));
+  list.push(<Fx key="cri" at={g(5)} src="crickets" v={0.05} len={g(9) - 0.2 - g(5)} loop />);
+  for (let k = 0; k < 8; k++) list.push(<Fx key={'s1' + k} at={w(11, 3) + k * 0.24} src="step" v={0.14} len={0.25} />);
+  for (let k = 0; k < 8; k++) list.push(<Fx key={'s2' + k} at={g(7) + k * 0.48} src="step" v={0.12} len={0.25} />);
+  list.push(<Fx key="thump" at={w(12, 1)} src="thump" v={0.4} len={0.4} />);
+  [w(16, 4), w(16, 5)].forEach((x, i) => list.push(<Fx key={'pop' + i} at={x} src="pop" v={0.3} len={0.25} />));
+  list.push(<Fx key="card" at={w(17, 2) - 0.05} src="paper2" v={0.2} len={0.5} />);
+  list.push(<Fx key="rat" at={w(21, 1)} src="rattle" v={0.22} len={1.3} />);
+  list.push(<Fx key="land" at={BRAND_AT() + 0.1} src="thump" v={0.3} len={0.4} />);
+  list.push(<Fx key="logo" at={w(23, 1) - 0.04} src="hijaz-rise" v={0.38} len={2.4} />);
+  list.push(<Fx key="wipe" at={END_AT() - 0.3} src="whoosh" v={0.22} len={1} />);
+  list.push(<Fx key="end" at={END_AT() + 0.3} src="hijaz-end" v={0.34} len={3.4} />);
+  return <>{list}</>;
+};
+
 export const Film: React.FC<Panel> = (props) => {
   applyCfg(props);
   return (
@@ -662,6 +678,7 @@ export const Film: React.FC<Panel> = (props) => {
       <Story />
       <Wipe at={END_AT()} color={C.red} />
       <Audio src={staticFile('media/vo.mp3')} volume={cfg.voVolume} />
+      <SoundDesign />
       {/* a soft click on every word */}
       {cfg.clickOn &&
         wordTimes()
