@@ -678,7 +678,7 @@ export const Film: React.FC<Panel> = (props) => {
       <Story />
       <Wipe at={END_AT()} color={C.red} />
       <Audio src={staticFile('media/vo.mp3')} volume={cfg.voVolume} />
-      <SoundDesign />
+
       {/* a soft click on every word */}
       {cfg.clickOn &&
         wordTimes()
