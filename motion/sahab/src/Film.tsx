@@ -305,15 +305,35 @@ const Fire: React.FC<{t: number; at: number; x: number; y: number; s?: number}> 
   );
 };
 /** a person cut out of the family picture, pasted on like paper */
+/** a person cut out of the family picture: a paper cut-out with a white scissor edge that folds up off the page (pop-up book, 12fps) */
 const Person: React.FC<{t: number; at: number; src: 'mother' | 'father' | 'girl'; x: number; y: number; h: number; flip?: boolean}> = ({t, at, src, x, y, h, flip}) => {
   const tq = q12(t);
   if (tq < at) return null;
   const dims = {mother: [471, 1375], father: [531, 1375], girl: [405, 1375]}[src];
   const w = (dims[0] / dims[1]) * h;
-  const s = tq < at + 1 / 12 ? 1.04 : 1;
+  // fold up from the floor line: flat → overshoot → settle, in hand-moved steps
+  const steps = [0.08, 0.45, 0.85, 1.08, 0.97, 1];
+  const i = Math.floor((tq - at) * 12);
+  const sy = i < steps.length ? steps[i] : 1;
+  const rot = i < steps.length ? [-7, -5, -3, 2, -1, 0][i] : 0;
+  const id = 'cut' + src;
   return (
-    <g transform={`translate(${x + w / 2} ${y + h}) scale(${flip ? -s : s} ${s}) translate(${-w / 2} ${-h})`}>
-      <image href={staticFile(`scenes/${src}.png`)} width={w} height={h} filter="url(#pp)" />
+    <g transform={`translate(${x + w / 2} ${y + h}) rotate(${rot}) scale(${flip ? -1 : 1} ${sy}) translate(${-w / 2} ${-h})`}>
+      <defs>
+        <filter id={id} x="-10%" y="-6%" width="120%" height="112%">
+          <feMorphology in="SourceAlpha" operator="dilate" radius="7" result="grow" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="5" result="n" />
+          <feDisplacementMap in="grow" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="edge" />
+          <feFlood floodColor="#FBF7EE" />
+          <feComposite in2="edge" operator="in" result="paper" />
+          <feMerge result="m">
+            <feMergeNode in="paper" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+          <feDropShadow in="m" dx="0" dy="8" stdDeviation="6" floodColor="#3A2310" floodOpacity="0.32" />
+        </filter>
+      </defs>
+      <image href={staticFile(`scenes/${src}.png`)} width={w} height={h} filter={`url(#${id})`} />
     </g>
   );
 };
