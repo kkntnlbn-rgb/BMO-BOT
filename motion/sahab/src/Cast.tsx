@@ -19,6 +19,7 @@ export type Pose = {
   look?: number; // pupils −1..1 (viewer left/right)
   lean?: number;
   closed?: boolean; // eyes shut (smell / bliss)
+  hop?: number; // lift off the ground (jump)
 };
 export type Key = [number, Pose];
 
@@ -39,7 +40,7 @@ export const poseAt = (keys: Key[], t: number): Pose => {
     const prev = cur;
     cur = {
       la: num(prev, kp, 'la', u), le: num(prev, kp, 'le', u), ra: num(prev, kp, 'ra', u), re: num(prev, kp, 're', u),
-      head: num(prev, kp, 'head', u), look: num(prev, kp, 'look', u), lean: num(prev, kp, 'lean', u),
+      head: num(prev, kp, 'head', u), look: num(prev, kp, 'look', u), lean: num(prev, kp, 'lean', u), hop: num(prev, kp, 'hop', u),
       closed: u > 0.5 ? kp.closed ?? false : prev.closed,
     };
   }
@@ -250,7 +251,7 @@ export const Character: React.FC<{
   const P = poseAt(keys, tq);
   // entrance: paper fold-up (paper) or a springy stretch up from the feet (flat cartoon)
   let sy = 1;
-  let rot = P.lean ?? 0;
+  let rot = (P.lean ?? 0) + (paper || walk ? 0 : Math.sin(tq * 1.7 + random('sw' + kind) * 6) * 1.2);
   if (paper) {
     const steps = [0.08, 0.45, 0.85, 1.08, 0.97, 1];
     const i = Math.floor((tq - at) * 12);
@@ -314,7 +315,7 @@ export const Character: React.FC<{
         </filter>
       </defs>
       <ellipse cx={0} cy={0} rx={150} ry={26} fill="url(#ao3d)" />
-      <g filter={paper ? `url(#${id})` : undefined} transform={`translate(0 ${bob}) scale(1 ${paper ? 1 : 1 + Math.sin(tq * 2.4 + random('br' + kind) * 6) * 0.006})`}>
+      <g filter={paper ? `url(#${id})` : undefined} transform={`translate(0 ${bob - (P.hop ?? 0)}) scale(1 ${paper ? 1 : 1 + Math.sin(tq * 2.4 + random('br' + kind) * 6) * 0.006})`}>
         {/* feet */}
         <ellipse cx={-42} cy={-12 - (walk && ph ? 14 : 0)} rx={34} ry={16} fill="#6B4426" {...S} />
         <ellipse cx={42} cy={-12 - (walk && !ph ? 14 : 0)} rx={34} ry={16} fill="#6B4426" {...S} />

@@ -3,7 +3,7 @@ import {AbsoluteFill, Audio, Easing, Img, Sequence, interpolate, interpolateColo
 import {loadFont} from '@remotion/fonts';
 import {Boil, EDGE, INK, Ink, PaperDefs, Scent} from './Drawings';
 import {C, Panel, applyCfg, cfg, hexA} from './config';
-import {Bowl, Character, Key, Ladle, Pose, SpiceJar} from './Cast';
+import {Cane, Character, Key, Ladle, Pose, SpiceJar} from './Cast';
 
 /* ───────── سحاب طابة — بهارات الشربة, in the Mouge / Meraki / Wafaa paper style ───────── */
 const AR = 'Panorama Naskh';
@@ -522,7 +522,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
             </Boil>
             <Character
               kind="luay" t={t} frame={frame} at={-1} x={270} y={1730}
-              keys={[[0, {...HOLD, look: 0.6}], [w(12, 1) - 0.25, {la: 10, le: 10, ra: 62, re: -6, look: 1, head: 6, lean: 4}], [w(13, 1), {la: 8, ra: 20, re: 30, look: 0, head: 0, lean: 0}]]}
+              keys={[[0, {...HOLD, look: 0.6}], [w(12, 1) - 0.25, {la: 10, le: 10, ra: 62, re: -6, look: 1, head: 6, lean: 4}], [w(13, 0), {la: 80, le: 30, ra: 80, re: 30, look: 0, head: -6, lean: 0}], [g(7) - 0.4, {la: 70, le: 40, ra: 70, re: 40, head: 6}]]}
               front={tq < w(12, 1) ? pot() : undefined}
               talk={[[w(13, 0), g(7) - 0.1]]}
             />
@@ -589,7 +589,10 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
                 x={x + 260 * (1 - walk(at, 0.9))} walk={tq < at + 0.9}
                 keys={[
                   [0, {look: -1, la: 6, ra: 6}],
-                  [w(16, 4) + i * 0.12, i === 0 ? {look: -1, la: 150, le: 40, head: -4} : {look: -1, ra: 40, re: 60, head: 4}],
+                  [w(16, 4) + i * 0.12, i === 0 ? {look: -1, la: 150, le: 40, head: -4, hop: 26} : {look: -1, ra: 40, re: 60, head: 4, hop: 18}],
+              [w(16, 4) + i * 0.12 + 0.3, {hop: 0}],
+              [w(17, 1) + i * 0.1, i === 0 ? {la: 140, le: 60, hop: 14} : {ra: 30, re: 120, la: 30, le: 120}],
+              [w(17, 1) + i * 0.1 + 0.25, {hop: 0}],
                   [w(17, 4) + 0.3, {look: -1, la: 20, ra: 20, head: i === 1 ? -4 : 0}],
                   [w(18, 0), i === 1 ? {look: -1, la: 130, le: 70, head: -6} : {look: -1, head: 3}],
                   [w(19, 2) + 0.3, {look: -1, la: 10, ra: 10, head: 0}],
@@ -951,6 +954,9 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
         </HouseF>
         <LanternF x={520} y={1150} s={1} />
         <rect x={-500} y={F} width={2100} height={600} fill="url(#gFloor)" />
+        {/* the alley is alive: a boy runs by, his little sister chases him */}
+        <Character kind="boy" t={t} frame={frame} at={0.6} y={F} x={interpolate(lin(0.6, 2.4), [0, 1], [-160, 1240])} walk keys={[[0, {la: 40, le: 60, ra: 40, re: 60, look: 1, lean: 6}]]} />
+        <Character kind="girl" t={t} frame={frame} at={1.3} y={F} x={interpolate(lin(1.3, 2.8), [0, 1], [-160, 1240])} walk keys={[[0, {la: 120, le: 20, ra: 30, re: 40, look: 1, lean: 5}]]} />
         {Array.from({length: 14}, (_, i) => <ellipse key={i} cx={-200 + i * 120 + (i % 2) * 40} cy={F + 60 + (i % 3) * 70} rx={46} ry={16} fill="rgba(255,220,170,.18)" />)}
         <Tag t={t} at={w(3, 0)} x={540} y={1300} text="المدينة المنورة" size={76} />
         <Par f={1.5}><LanternF x={-60} y={1500} s={1.6} /><Jug x={1080} y={1900} s={1.7} /></Par>
@@ -975,6 +981,7 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
         </HouseF>
         <HouseF x={260} y={1300} w={560} h={F - 1300} tone="url(#gPlaster2)" />
         <rect x={-500} y={F} width={2100} height={600} fill="url(#gFloor)" />
+        <Character kind="luay" t={t} frame={frame} at={g(2)} y={F} x={interpolate(lin(g(2), g(3) - g(2)), [0, 1], [-60, 420])} walk keys={[[0, {la: 10, ra: 34, re: 20, look: 1, head: -4}], [w(5, 1), {la: 10, ra: 34, re: 20, look: 1, head: -10}]]} holdR={<Cane />} />
         <Tag t={t} at={w(5, 1)} x={540} y={1440} text="الحرم النبوي" size={64} color="#2E8A50" />
       </g>
     );
@@ -1009,11 +1016,16 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
             return <circle key={i} cx={760 - f * 50 + random('zx' + i) * 30} cy={1130 + f * 250} r={6 + (i % 3) * 3} fill={SPICE[(i + 1) % 6]} />;
           })}
         <Character
-          kind="salma" t={t} frame={frame} at={w(6, 1)} x={380} y={F}
+          kind="salma" t={t} frame={frame} at={g(3) + 0.1} x={interpolate(io(lin(g(3) + 0.1, w(6, 2) - g(3))), [0, 1], [-140, 380])} y={F} walk={t < w(6, 2) + 0.1}
           keys={[
             [0, {la: 6, ra: 10, look: 0.3}],
+            [w(6, 2) + 0.1, {la: 30, le: 40, ra: 30, re: 40, look: 0, head: -4}],
             [w(7, 0), {ra: 30, re: 10, look: 0.9, head: 4}],
-            ...stir(w(7, 1), w(8, 0)),
+            ...stir(w(7, 1), w(7, 3)),
+            [w(7, 3), {ra: 10, re: 150, look: 0, head: -6, la: 20, le: 30}],
+            [w(7, 4) - 0.05, {ra: 10, re: 150, closed: true, head: 10, la: 60, le: 70, hop: 10}],
+            [w(7, 4) + 0.45, {ra: 32, re: 6, look: 1, head: 2, la: 6, le: 8, hop: 0}],
+            ...stir(w(7, 4) + 0.7, w(8, 0)),
             [w(8, 0), {ra: 32, re: 6, look: 1, head: 6}],
             ...stir(w(8, 3), w(9, 0)),
             [w(9, 0), {ra: 30, re: 8, look: 1, head: 8, la: 8}],
@@ -1024,15 +1036,18 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
           holdR={<Ladle />}
         />
         <Character
-          kind="zubaida" t={t} frame={frame} at={w(8, 0)} x={930} y={F}
+          kind="zubaida" t={t} frame={frame} at={w(8, 0) - 0.4} x={interpolate(io(lin(w(8, 0) - 0.4, 0.9)), [0, 1], [1240, 930])} y={F} walk={t < w(8, 0) + 0.5}
           keys={[
             [0, {la: 6, ra: 6, look: -0.6}],
+            [w(8, 1), {la: 20, ra: 120, re: 40, look: -1, head: -6}],
             [w(8, 2), {la: 40, le: 40, look: -1, head: -4}],
             [w(8, 3), {la: 58, le: 48, look: -1, head: -8}],
             [w(9, 0), {la: 10, le: 10, look: -1, head: -3}],
             [w(9, 1), {head: 6, look: -1}],
             [w(9, 1) + 0.35, {head: -6}],
-            [w(9, 2), {head: 4}],
+            [w(9, 2), {head: 4, closed: true, ra: 20, re: 120, la: 20, le: 120}],
+            [w(9, 3) + 0.3, {head: -4, closed: false, ra: 6, la: 10, hop: 16}],
+            [w(9, 3) + 0.6, {hop: 0, look: -1}],
           ]}
           holdL={<SpiceJar c={SPICE[1]} />}
         />
@@ -1059,7 +1074,7 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
         <LanternF x={360} y={1220} s={0.9} />
         <LanternF x={1180} y={1220} s={0.9} />
         <rect x={-500} y={F} width={2100} height={600} fill="#3E2C4E" />
-        <Character kind="luay" t={t} frame={frame} at={w(11, 1)} y={F} x={lx} walk={t >= w(11, 3)} keys={[[0, {...HOLD, look: 0.2}], [w(11, 3), {...HOLD, look: 1, head: 3}]]} front={held()} />
+        <Character kind="luay" t={t} frame={frame} at={w(11, 1)} y={F} x={lx} walk={t >= w(11, 3)} keys={[[0, {...HOLD, look: 0.2}], [w(11, 3), {...HOLD, look: 1, head: 3}], [w(11, 5) - 0.1, {...HOLD, look: -1, head: -10}], [w(11, 5) + 0.4, {...HOLD, look: 1, head: 4}]]} front={held()} />
       </g>
     );
   } else if (si === 4) {
@@ -1080,7 +1095,7 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
         ))}
         <Character
           kind="luay" t={t} frame={frame} at={-1} x={290} y={F}
-          keys={[[0, {...HOLD, look: 0.6}], [w(12, 1) - 0.3, {la: 10, le: 10, ra: 62, re: -6, look: 1, head: 6, lean: 4}], [w(13, 1), {la: 8, ra: 20, re: 30, look: 0, head: 0, lean: 0}]]}
+          keys={[[0, {...HOLD, look: 0.6}], [w(12, 1) - 0.3, {la: 10, le: 10, ra: 62, re: -6, look: 1, head: 6, lean: 4}], [w(13, 0), {la: 80, le: 30, ra: 80, re: 30, look: 0, head: -6, lean: 0}], [g(7) - 0.4, {la: 70, le: 40, ra: 70, re: 40, head: 6}]]}
           front={t < w(12, 1) ? held() : undefined}
           talk={[[w(13, 0), g(7) - 0.1]]}
         />
@@ -1106,8 +1121,10 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
           <DoorF x={820} y={F - 310} w={180} h={310} open={t >= w(15, 3) - 0.3 ? clamp01((t - (w(15, 3) - 0.3)) / 0.3) : 0} />
         </HouseF>
         <rect x={-500} y={F} width={2100} height={600} fill="#3E2C4E" />
-        <Character kind="boy" t={t} frame={frame} at={w(15, 3)} x={870} y={F} keys={[[0, {closed: true, head: -10, la: 20, ra: 20}], [w(15, 5) + 0.1, {closed: false, look: -1, head: -4, la: 70, le: 60}]]} />
-        <Character kind="girl" t={t} frame={frame} at={w(15, 4)} x={1010} y={F} keys={[[0, {closed: true, head: 10}], [w(15, 5) + 0.3, {closed: false, look: -1, head: 4}]]} />
+        <Character kind="boy" t={t} frame={frame} at={w(15, 3) - 0.3} x={interpolate(io(lin(w(15, 3) - 0.3, 0.6)), [0, 1], [910, 800])} y={F} walk={t < w(15, 3) + 0.3}
+          keys={[[0, {look: -1}], [w(15, 3) + 0.3, {closed: true, head: -12, la: 20, ra: 20}], [w(15, 5) + 0.1, {closed: false, look: -1, head: -4, la: 150, le: 40, hop: 30}], [w(15, 5) + 0.4, {hop: 0, la: 120}], [w(15, 5) + 0.7, {hop: 24, la: 150}], [w(15, 5) + 1, {hop: 0}]]} />
+        <Character kind="girl" t={t} frame={frame} at={w(15, 4) - 0.2} x={interpolate(io(lin(w(15, 4) - 0.2, 0.6)), [0, 1], [910, 980])} y={F} walk={t < w(15, 4) + 0.4}
+          keys={[[0, {look: -1}], [w(15, 4) + 0.4, {closed: true, head: 12, la: 30, le: 120, ra: 30, re: 120}], [w(15, 5) + 0.3, {closed: false, look: -1, head: 4, la: 20, ra: 20, hop: 20}], [w(15, 5) + 0.6, {hop: 0}]]} />
         <Character kind="luay" t={t} frame={frame} at={-1} y={F} x={lx} walk={t < g(7) + 2.9} keys={[[0, {...HOLD, look: 1, head: 3}], [g(7) + 2.9, {...HOLD, look: 1, head: 6}]]} front={held()} />
         <Tag t={t} at={w(15, 3)} x={880} y={900} text="ريحة الشربة" size={60} />
       </g>
@@ -1135,7 +1152,9 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
             [w(17, 4), {ra: 40, re: 70, look: 1, head: 8}],
             [w(18, 1), {la: -14, le: 146, look: 0.6, head: -6}],
             [w(19, 2), {la: -14, le: 146, closed: true, head: 6}],
+            [w(19, 2) + 0.35, {la: 40, le: 60, ra: 50, re: 70, closed: true, head: -8, lean: -3}],
           ]}
+          talk={[[w(19, 2) + 0.35, g(10) - 0.05]]}
           holdR={<Ladle />}
         />
         {(
@@ -1150,7 +1169,10 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
             x={x + 300 * (1 - io(lin(at, 1)))} walk={t < at + 1}
             keys={[
               [0, {look: -1, la: 6, ra: 6}],
-              [w(16, 4) + i * 0.12, i === 0 ? {look: -1, la: 150, le: 40, head: -4} : {look: -1, ra: 40, re: 60, head: 4}],
+              [w(16, 4) + i * 0.12, i === 0 ? {look: -1, la: 150, le: 40, head: -4, hop: 26} : {look: -1, ra: 40, re: 60, head: 4, hop: 18}],
+              [w(16, 4) + i * 0.12 + 0.3, {hop: 0}],
+              [w(17, 1) + i * 0.1, i === 0 ? {la: 140, le: 60, hop: 14} : {ra: 30, re: 120, la: 30, le: 120}],
+              [w(17, 1) + i * 0.1 + 0.25, {hop: 0}],
               [w(17, 4) + 0.3, {look: -1, la: 20, ra: 20, head: i === 1 ? -4 : 0}],
               [w(18, 0), i === 1 ? {look: -1, la: 130, le: 70, head: -6} : {look: -1, head: 3}],
               [w(19, 2) + 0.3, {look: -1, la: 10, ra: 10, head: 0}],
@@ -1242,7 +1264,8 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
   let scene: React.ReactNode;
   const next = si + 1 < B.length - 1 && t > B[si + 1] - HALF ? si + 1 : -1;
   const prev = si > 0 && t < B[si] + HALF ? si - 1 : -1;
-  if (next >= 0 || prev >= 0) {
+  const TRANSITIONS = false;
+  if (TRANSITIONS && (next >= 0 || prev >= 0)) {
     const from = next >= 0 ? si : prev;
     const to = from + 1;
     const c = B[to];
