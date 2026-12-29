@@ -4,10 +4,12 @@ import {loadFont} from '@remotion/fonts';
 import {Boil, EDGE, INK, Ink, PaperDefs, Scent} from './Drawings';
 import {C, Panel, applyCfg, cfg, hexA} from './config';
 import {Cane, Character, Key, Ladle, Pose, SpiceJar} from './Cast';
+import {PHONE} from './contact.local';
 
 /* ───────── سحاب طابة — بهارات الشربة, in the Mouge / Meraki / Wafaa paper style ───────── */
 const AR = 'Panorama Naskh';
 loadFont({family: AR, url: staticFile('fonts/PanoramaNaskh-Regular.otf')});
+loadFont({family: 'Amiri', url: staticFile('fonts/Amiri-Bold.ttf')});
 
 export const W = 1080;
 export const H = 1920;
@@ -669,16 +671,16 @@ const FlatDefs: React.FC = () => (
   <defs>
     {(
       [
-        ['gDusk', '#FFE3B3', '#F6A46A'],
-        ['gNight', '#1F2452', '#5A3D73'],
+        ['gDusk', '#8CC8EC', '#DDF0FA'],
+        ['gNight', '#0E1B38', '#27446E'],
         ['gWall', '#FBD9AC', '#F0A26C'],
-        ['gWallN', '#7D6A9A', '#4D3F6C'],
+        ['gWallN', '#6F7E9A', '#4A5874'],
         ['gWood', '#C8804B', '#94512D'],
         ['gFloor', '#B76A3D', '#7E4022'],
         ['gShop', '#8A5530', '#5A3418'],
         ['gPlaster', '#F7E6C8', '#E7CDA2'],
         ['gPlaster2', '#F1D8AE', '#DDBB86'],
-        ['gPlasterN', '#8C7BA6', '#665784'],
+        ['gPlasterN', '#7D8CA8', '#56667F'],
         ['gCopper', '#D9874A', '#9B4B1F'],
         ['gGold', '#F3C25A', '#D08C2A'],
       ] as const
@@ -707,8 +709,8 @@ const FlatDefs: React.FC = () => (
       <stop offset="1" stopColor="#FFC060" stopOpacity="0" />
     </radialGradient>
     <linearGradient id="scrimD" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stopColor="#FFF1DC" stopOpacity="0.92" />
-      <stop offset="0.65" stopColor="#FFF1DC" stopOpacity="0.7" />
+      <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.75" />
+      <stop offset="0.65" stopColor="#FFFFFF" stopOpacity="0.45" />
       <stop offset="1" stopColor="#FFF1DC" stopOpacity="0" />
     </linearGradient>
     <linearGradient id="scrimN" x1="0" y1="0" x2="0" y2="1">
@@ -1073,7 +1075,7 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
         </HouseF>
         <LanternF x={360} y={1220} s={0.9} />
         <LanternF x={1180} y={1220} s={0.9} />
-        <rect x={-500} y={F} width={2100} height={600} fill="#3E2C4E" />
+        <rect x={-500} y={F} width={2100} height={600} fill="#2C3850" />
         <Character kind="luay" t={t} frame={frame} at={w(11, 1)} y={F} x={lx} walk={t >= w(11, 3)} keys={[[0, {...HOLD, look: 0.2}], [w(11, 3), {...HOLD, look: 1, head: 3}], [w(11, 5) - 0.1, {...HOLD, look: -1, head: -10}], [w(11, 5) + 0.4, {...HOLD, look: 1, head: 4}]]} front={held()} />
       </g>
     );
@@ -1120,7 +1122,7 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
           <DoorF x={120} y={F - 310} w={180} h={310} />
           <DoorF x={820} y={F - 310} w={180} h={310} open={t >= w(15, 3) - 0.3 ? clamp01((t - (w(15, 3) - 0.3)) / 0.3) : 0} />
         </HouseF>
-        <rect x={-500} y={F} width={2100} height={600} fill="#3E2C4E" />
+        <rect x={-500} y={F} width={2100} height={600} fill="#2C3850" />
         <Character kind="boy" t={t} frame={frame} at={w(15, 3) - 0.3} x={interpolate(io(lin(w(15, 3) - 0.3, 0.6)), [0, 1], [910, 800])} y={F} walk={t < w(15, 3) + 0.3}
           keys={[[0, {look: -1}], [w(15, 3) + 0.3, {closed: true, head: -12, la: 20, ra: 20}], [w(15, 5) + 0.1, {closed: false, look: -1, head: -4, la: 150, le: 40, hop: 30}], [w(15, 5) + 0.4, {hop: 0, la: 120}], [w(15, 5) + 0.7, {hop: 24, la: 150}], [w(15, 5) + 1, {hop: 0}]]} />
         <Character kind="girl" t={t} frame={frame} at={w(15, 4) - 0.2} x={interpolate(io(lin(w(15, 4) - 0.2, 0.6)), [0, 1], [910, 980])} y={F} walk={t < w(15, 4) + 0.4}
@@ -1372,7 +1374,7 @@ const EndCard: React.FC<{t: number}> = ({t}) => {
       <div style={{position: 'absolute', left: 0, right: 0, top: y, display: 'flex', justifyContent: 'center', transform: `scale(${tq < at + 1 / 12 ? 1.06 : 1})`}}>
         <div dir="rtl" style={{display: 'flex', alignItems: 'center', gap: 20, background: C.beige, borderRadius: 26, padding: '10px 22px 16px 36px', border: `4px solid ${cfg.gold}`, boxShadow: '0 10px 18px rgba(0,0,0,.25)'}}>
           {icon}
-          <div style={{fontFamily: AR, fontSize: size, color: C.red, direction: 'rtl', whiteSpace: 'nowrap'}}>{text}</div>
+          <div style={{fontFamily: /\d/.test(text) ? 'Amiri' : AR, fontSize: size, color: C.red, direction: /\d/.test(text) ? 'ltr' : 'rtl', whiteSpace: 'nowrap', letterSpacing: /\d/.test(text) ? 2 : 0}}>{text}</div>
         </div>
       </div>
     );
@@ -1380,6 +1382,11 @@ const EndCard: React.FC<{t: number}> = ({t}) => {
     <svg width={56} height={56} viewBox="0 0 64 64">
       <path d="M32 4 C18 4 10 14 10 26 C10 42 32 60 32 60 C32 60 54 42 54 26 C54 14 46 4 32 4 Z" fill={C.red} />
       <circle cx={32} cy={26} r={9} fill={C.beige} />
+    </svg>
+  );
+  const phone = (
+    <svg width={54} height={54} viewBox="0 0 64 64">
+      <path d="M18 6 L28 18 L22 26 Q28 38 38 42 L46 36 L58 46 L52 58 Q30 60 16 44 Q4 30 6 12 Z" fill={C.red} />
     </svg>
   );
   return (
@@ -1390,6 +1397,7 @@ const EndCard: React.FC<{t: number}> = ({t}) => {
       </div>
       {chip(A + 0.5, pin, 'المدينة المنورة — العوالي', 1400)}
       {chip(A + 0.8, pin, 'الطالع أمام محطة السالمية سابقًا', 1530, 46)}
+      {chip(A + 1.1, phone, PHONE, 1660, 58)}
       <div dir="rtl" style={{position: 'absolute', left: 64, top: 104, fontFamily: AR, fontSize: 40, color: C.beige, opacity: 0.85}}>
         {cfg.seriesName}
       </div>
