@@ -3,6 +3,7 @@ import {AbsoluteFill, Audio, Easing, Img, Sequence, interpolate, interpolateColo
 import {loadFont} from '@remotion/fonts';
 import {Boil, EDGE, INK, Ink, PaperDefs, Scent} from './Drawings';
 import {C, Panel, applyCfg, cfg, hexA} from './config';
+import {Bowl, Character, Key, Ladle, Pose, SpiceJar} from './Cast';
 
 /* ───────── سحاب طابة — بهارات الشربة, in the Mouge / Meraki / Wafaa paper style ───────── */
 const AR = 'Panorama Naskh';
@@ -176,9 +177,9 @@ const Captions: React.FC<{t: number; light?: boolean}> = ({t, light}) => {
 };
 
 /* ───────── paper-motion pieces ───────── */
-const QBubble: React.FC<{t: number; at: number; x: number; y: number; r: number; text: string}> = ({t, at, x, y, r, text}) => {
+const QBubble: React.FC<{t: number; at: number; out?: number; x: number; y: number; r: number; text: string}> = ({t, at, out = 1e9, x, y, r, text}) => {
   const tq = q12(t);
-  if (tq < at) return null;
+  if (tq < at || tq >= out) return null;
   return (
     <div dir="rtl" style={{position: 'absolute', left: x, top: y, transform: `translate(-50%,-50%) rotate(${r}deg) scale(${tq < at + 1 / 12 ? 1.08 : 1})`, background: C.beige, color: C.red, fontFamily: AR, fontSize: 64, padding: '8px 34px 20px', borderRadius: 26, boxShadow: '0 10px 18px rgba(34,13,12,.28)', border: `3px solid ${C.red}`, whiteSpace: 'nowrap'}}>
       {text}
@@ -304,39 +305,6 @@ const Fire: React.FC<{t: number; at: number; x: number; y: number; s?: number}> 
     </g>
   );
 };
-/** a person cut out of the family picture, pasted on like paper */
-/** a person cut out of the family picture: a paper cut-out with a white scissor edge that folds up off the page (pop-up book, 12fps) */
-const Person: React.FC<{t: number; at: number; src: 'mother' | 'father' | 'girl'; x: number; y: number; h: number; flip?: boolean}> = ({t, at, src, x, y, h, flip}) => {
-  const tq = q12(t);
-  if (tq < at) return null;
-  const dims = {mother: [471, 1375], father: [531, 1375], girl: [405, 1375]}[src];
-  const w = (dims[0] / dims[1]) * h;
-  // fold up from the floor line: flat → overshoot → settle, in hand-moved steps
-  const steps = [0.08, 0.45, 0.85, 1.08, 0.97, 1];
-  const i = Math.floor((tq - at) * 12);
-  const sy = i < steps.length ? steps[i] : 1;
-  const rot = i < steps.length ? [-7, -5, -3, 2, -1, 0][i] : 0;
-  const id = 'cut' + src;
-  return (
-    <g transform={`translate(${x + w / 2} ${y + h}) rotate(${rot}) scale(${flip ? -1 : 1} ${sy}) translate(${-w / 2} ${-h})`}>
-      <defs>
-        <filter id={id} x="-10%" y="-6%" width="120%" height="112%">
-          <feMorphology in="SourceAlpha" operator="dilate" radius="7" result="grow" />
-          <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="5" result="n" />
-          <feDisplacementMap in="grow" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="edge" />
-          <feFlood floodColor="#FBF7EE" />
-          <feComposite in2="edge" operator="in" result="paper" />
-          <feMerge result="m">
-            <feMergeNode in="paper" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-          <feDropShadow in="m" dx="0" dy="8" stdDeviation="6" floodColor="#3A2310" floodOpacity="0.32" />
-        </filter>
-      </defs>
-      <image href={staticFile(`scenes/${src}.png`)} width={w} height={h} filter={`url(#${id})`} />
-    </g>
-  );
-};
 const Steam: React.FC<{t: number; at: number; x: number; y: number; n?: number; s?: number; color?: string}> = ({t, at, x, y, n = 3, s = 1, color = '#FFFFFF'}) => {
   const tq = q12(t);
   if (tq < at) return null;
@@ -368,179 +336,301 @@ const Moon: React.FC<{t: number; at: number; x: number; y: number}> = ({t, at, x
 );
 
 /* ───────── hand-drawn story ───────── */
+const p4in = (x: number) => x * x * x * x;
+const p4out = (x: number) => 1 - Math.pow(1 - x, 4);
+/** cut-the-curve: every scene leaves to the LEFT and the next one arrives still moving left */
+const SEAMS = () => [gStart(2), gStart(3), gStart(5), gStart(6), gStart(7), gStart(8), gStart(10)];
+const SEAM_D = 0.3;
+const seam = (t: number, a: number, b: number) => {
+  const S = SEAMS();
+  let x = 0;
+  let o = 1;
+  if (S.some((s) => Math.abs(s - a) < 1e-6) && t < a + SEAM_D) {
+    const u = (t - a) / SEAM_D;
+    x = 230 * (1 - p4out(u));
+    o = Math.min(1, 0.35 + u * 3);
+  }
+  if (S.some((s) => Math.abs(s - b) < 1e-6) && t > b - SEAM_D) {
+    const u = (t - (b - SEAM_D)) / SEAM_D;
+    x = -230 * p4in(u);
+    o = Math.max(0, 1 - Math.max(0, u - 0.33) * 1.5);
+  }
+  return {transform: `translate(${x} 0)`, opacity: o};
+};
+
+/** hanging kitchen lamp with a warm glow (reference-style interior light) */
+const HangLamp: React.FC<{t: number; at: number; x: number; y: number}> = ({t, at, x, y}) => {
+  const tq = q12(t);
+  if (tq < at) return null;
+  return (
+    <g>
+      <circle cx={x} cy={y + 60} r={170} fill={LAMP} opacity={0.2} />
+      <Ink t={t} at={at} d={`M${x} 760 L${x} ${y}`} w={5} />
+      <Ink t={t} at={at} d={`M${x - 70} ${y + 60} Q${x} ${y - 30} ${x + 70} ${y + 60} Z`} fill={COPPER} />
+      <Ink t={t} at={at} d={`M${x - 26} ${y + 60} Q${x} ${y + 96} ${x + 26} ${y + 60} Z`} fill={LAMP} />
+    </g>
+  );
+};
+
 const DrawScenes: React.FC<{t: number}> = ({t}) => {
   const tq = q12(t);
+  const frame = Math.round(t * FPS);
   const w = wordAt;
   const g = (i: number) => gStart(i);
   const inG = (a: number, b: number) => t >= g(a) && t < g(b);
-  const walk = (a: number, d: number) => Math.round(p(tq, a, d, (x) => x) * 8) / 8; // stepped walk
+  const walk = (a: number, d: number) => Math.round(p(tq, a, d, (x) => x) * 10) / 10; // stepped walk
+  const stir = (a: number, b: number): Key[] => {
+    const ks: Key[] = [];
+    for (let s = a; s < b; s += 1 / 3) ks.push([s, {ra: ks.length % 2 ? 30 : 40, re: ks.length % 2 ? 12 : 0, look: 0.9, head: ks.length % 2 ? 3 : -2}]);
+    return ks;
+  };
+  const HOLD: Pose = {la: -24, le: 34, ra: -24, re: 34};
+  const pot = (s = 0.55, y = -330) => <Pot t={t} at={-1} x={0} y={y} s={s} />;
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: 'absolute', inset: 0}}>
       <PaperDefs />
       <g transform="translate(540 1760) scale(1.14) translate(-540 -1760)">
         {inG(0, 2) && (
           // كان يا ما كان، في قديم الزمان… في حارة من حارات المدينة
-          <Boil t={t} seed="s1">
-            <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
-            <House t={t} at={-1} x={140} y={1000} w={420} h={730}>
-              <Rawshan t={t} at={-1} x={210} y={1110} w={280} h={300} lit={tq >= w(2, 1)} />
-              <Door t={t} at={-1} x={265} y={1450} />
-            </House>
-            <House t={t} at={w(1, 0)} x={600} y={1120} w={340} h={610} tone={PLASTER2}>
-              <Rawshan t={t} at={w(1, 1)} x={650} y={1220} w={240} h={250} />
-              <Door t={t} at={w(1, 2)} x={690} y={1450} w={160} />
-            </House>
-            <Lantern t={t} at={w(2, 0)} x={580} y={1330} s={0.9} />
-            <Pop t={t} at={w(3, 0)} x={540} y={940} r={-4}>
-              <rect x={-190} y={-62} width={380} height={112} rx={16} fill={C.beige} stroke={C.red} strokeWidth={6} filter="url(#pp)" />
-              <text y={24} fontFamily={AR} fontSize={70} fill={C.red} textAnchor="middle">المدينة المنورة</text>
-            </Pop>
-          </Boil>
+          <g {...seam(t, g(0), g(2))}>
+            <Boil t={t} seed="s1">
+              <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
+              <House t={t} at={-1} x={140} y={1000} w={420} h={730}>
+                <Rawshan t={t} at={-1} x={210} y={1110} w={280} h={300} lit={tq >= w(2, 1)} />
+                <Door t={t} at={-1} x={265} y={1450} />
+              </House>
+              <House t={t} at={w(1, 0)} x={600} y={1120} w={340} h={610} tone={PLASTER2}>
+                <Rawshan t={t} at={w(1, 1)} x={650} y={1220} w={240} h={250} />
+                <Door t={t} at={w(1, 2)} x={690} y={1450} w={160} />
+              </House>
+              <Lantern t={t} at={w(2, 0)} x={580} y={1330} s={0.9} />
+              <Pop t={t} at={w(3, 0)} x={540} y={940} r={-4}>
+                <rect x={-190} y={-62} width={380} height={112} rx={16} fill={C.beige} stroke={C.red} strokeWidth={6} filter="url(#pp)" />
+                <text y={24} fontFamily={AR} fontSize={70} fill={C.red} textAnchor="middle">المدينة المنورة</text>
+              </Pop>
+            </Boil>
+          </g>
         )}
         {inG(2, 3) && (
           // وبين رواشين بيوتها، وجنب الحرم النبوي
-          <Boil t={t} seed="s2">
-            <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
-            {tq >= w(5, 1) && <Dome t={t} at={w(5, 1)} x={540} y={1430} s={0.95} />}
-            <House t={t} at={g(2) - 1} x={60} y={1160} w={300} h={570}>
-              <Rawshan t={t} at={w(4, 1)} x={100} y={1250} w={220} h={240} lit />
-            </House>
-            <House t={t} at={g(2) - 1} x={720} y={1180} w={300} h={550} tone={PLASTER2}>
-              <Rawshan t={t} at={w(4, 1) + 0.12} x={760} y={1270} w={220} h={230} />
-            </House>
-            <House t={t} at={w(5, 1)} x={330} y={1430} w={420} h={300} tone="#E3D0AC" />
-            {tq >= w(5, 1) && <Sparkles t={t} at={w(5, 2)} n={6} x0={260} x1={820} y0={760} y1={1100} />}
-          </Boil>
+          <g {...seam(t, g(2), g(3))}>
+            <Boil t={t} seed="s2">
+              <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
+              {tq >= w(5, 1) && <Dome t={t} at={w(5, 1)} x={540} y={1430} s={0.95} />}
+              <House t={t} at={g(2) - 1} x={60} y={1160} w={300} h={570}>
+                <Rawshan t={t} at={w(4, 1)} x={100} y={1250} w={220} h={240} lit />
+              </House>
+              <House t={t} at={g(2) - 1} x={720} y={1180} w={300} h={550} tone={PLASTER2}>
+                <Rawshan t={t} at={w(4, 1) + 0.12} x={760} y={1270} w={220} h={230} />
+              </House>
+              <House t={t} at={w(5, 1)} x={330} y={1430} w={420} h={300} tone="#E3D0AC" />
+              {tq >= w(5, 1) && <Sparkles t={t} at={w(5, 2)} n={6} x0={260} x1={820} y0={760} y1={1100} />}
+            </Boil>
+          </g>
         )}
-        {inG(3, 4) && (
-          // كانت ستّي سلمة تسوّي شربتها في مطبخها الحجازي
-          <Boil t={t} seed="s3">
-            <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
-            <Rawshan t={t} at={g(3) - 1} x={600} y={980} w={330} h={330} lit />
-            <Ink t={t} at={g(3) - 1} d={R(620, 1400, 360, 18)} fill={WOOD_D} />
-            {[680, 780, 880].map((x, i) => <Jar key={x} t={t} at={w(7, 4)} x={x} y={1400} c={SPICE[i]} h={100 + (i % 2) * 24} />)}
-            <Person t={t} at={w(6, 1)} src="mother" x={110} y={890} h={840} />
-            <Fire t={t} at={w(7, 1)} x={560} y={1730} s={0.8} />
-            <Pot t={t} at={w(7, 1)} x={560} y={1610} s={0.9} />
-            <Ink t={t} at={w(7, 1) + 0.2} d="M330 1340 L520 1580" w={16} color={WOOD} dur={0.3} />
-          </Boil>
-        )}
-        {inG(4, 5) && (
-          // وبنتها زبيدة جنبها تساعدها، وتتعلّم منها سرّ الخلطة
-          <Boil t={t} seed="s4">
-            <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
-            <Person t={t} at={-1} src="mother" x={40} y={890} h={840} />
-            <Person t={t} at={w(8, 0)} src="girl" x={720} y={1000} h={730} flip />
-            <Fire t={t} at={-1} x={500} y={1730} s={0.8} />
-            <Pot t={t} at={-1} x={500} y={1610} s={0.9} />
-            <Ink t={t} at={-1} d="M270 1340 L460 1580" w={16} color={WOOD} />
-            <Pop t={t} at={w(9, 2)} x={500} y={1180} r={-6}>
+        {inG(3, 5) && (
+          // كانت ستّي سلمة تسوّي شربتها في مطبخها الحجازي… وبنتها زبيدة جنبها تساعدها، وتتعلّم منها سرّ الخلطة
+          <g {...seam(t, g(3), g(5))}>
+            <Boil t={t} seed="s3">
+              <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
+              <HangLamp t={t} at={g(3) - 1} x={600} y={900} />
+              <Rawshan t={t} at={g(3) - 1} x={760} y={1000} w={250} h={280} lit />
+              <Ink t={t} at={w(7, 4) - 0.1} d={R(60, 1180, 260, 16)} fill={WOOD_D} />
+              {[110, 190, 270].map((x, i) => <Jar key={x} t={t} at={w(7, 4)} x={x} y={1180} c={SPICE[i]} h={90 + (i % 2) * 22} />)}
+            </Boil>
+            <Fire t={t} at={w(7, 1)} x={600} y={1730} s={0.8} />
+            <Pot t={t} at={w(7, 1)} x={600} y={1610} s={0.9} />
+            {/* spice poured by Zubaida */}
+            {tq >= w(8, 3) && tq < w(9, 0) &&
+              Array.from({length: 10}, (_, i) => {
+                const f = ((tq - w(8, 3)) * 1.6 + random('zs' + i)) % 1;
+                return <circle key={i} cx={690 - f * 40 + random('zx' + i) * 30} cy={1330 + f * 230} r={6 + (i % 3) * 3} fill={SPICE[(i + 1) % 6]} stroke={EDGE} strokeWidth={2} />;
+              })}
+            <Character
+              kind="salma" t={t} frame={frame} at={w(6, 1)} x={330} y={1730}
+              keys={[
+                [0, {la: 6, ra: 10, look: 0.3}],
+                [w(7, 0), {ra: 30, re: 10, look: 0.9, head: 4}],
+                ...stir(w(7, 1), w(8, 0)),
+                [w(8, 0), {ra: 32, re: 6, look: 1, head: 6}],
+                ...stir(w(8, 3), w(9, 0)),
+                [w(9, 0), {ra: 30, re: 8, look: 1, head: 8, la: 8}],
+                [w(9, 2), {la: 34, le: -128, look: 1, head: 6}],
+                [w(9, 3) + 0.4, {la: 30, le: 20, look: 0.8, head: 2}],
+              ]}
+              talk={[[w(9, 0), g(5) - 0.15]]}
+              holdR={<Ladle />}
+            />
+            <Character
+              kind="zubaida" t={t} frame={frame} at={w(8, 0)} x={880} y={1730}
+              keys={[
+                [0, {la: 6, ra: 6, look: -0.6}],
+                [w(8, 2), {la: 40, le: 40, look: -1, head: -4}],
+                [w(8, 3), {la: 58, le: 48, look: -1, head: -8}],
+                [w(9, 0), {la: 10, le: 10, look: -1, head: -3}],
+                [w(9, 1), {head: 6, look: -1}],
+                [w(9, 1) + 0.35, {head: -6}],
+                [w(9, 2), {head: 4}],
+              ]}
+              holdL={<SpiceJar c={SPICE[1]} />}
+            />
+            <Pop t={t} at={w(9, 2)} x={610} y={1060} r={-6} s={0.8}>
               <circle r={120} fill={C.beige} stroke={C.red} strokeWidth={7} filter="url(#pp)" />
               <path d="M-50 -10 L50 -10 L50 70 L-50 70 Z" fill={cfg.gold} stroke={INK} strokeWidth={6} />
               <path d="M-30 -10 L-30 -50 Q0 -88 30 -50 L30 -10" fill="none" stroke={INK} strokeWidth={10} />
               <circle cx={0} cy={26} r={11} fill={INK} />
             </Pop>
-            <Sparkles t={t} at={w(9, 3)} n={6} x0={300} x1={720} y0={1000} y1={1350} />
-          </Boil>
+            <Sparkles t={t} at={w(9, 3)} n={6} x0={420} x1={800} y0={950} y1={1250} />
+          </g>
         )}
         {inG(5, 6) && (
           // وبعد صلاة التراويح، كان زوجها لؤي يطلع لأهل الحارة
-          <Boil t={t} seed="s5">
-            <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
-            <Moon t={t} at={w(10, 2)} x={830} y={900} />
-            <House t={t} at={g(5) - 1} x={40} y={1200} w={1000} h={530} tone={PLASTER2}>
-              <Rawshan t={t} at={g(5) - 1} x={110} y={1290} w={220} h={200} lit />
-              <Rawshan t={t} at={g(5) - 1} x={760} y={1290} w={220} h={200} lit />
-              <Door t={t} at={g(5) - 1} x={455} y={1450} />
-            </House>
-            <Lantern t={t} at={g(5)} x={400} y={1400} s={0.8} />
-            {(() => {
-              const k = walk(w(11, 3), 1.9);
-              const fx = interpolate(k, [0, 1], [430, 640]);
-              const bob = Math.floor(tq * 6) % 2 ? -10 : 0;
-              return (
-                <g>
-                  <Person t={t} at={w(11, 1)} src="father" x={fx - 150} y={960 + bob} h={770} />
-                  <Pot t={t} at={w(11, 1)} x={fx - 35} y={1335 + bob} s={0.5} />
-                </g>
-              );
-            })()}
-          </Boil>
+          <g {...seam(t, g(5), g(6))}>
+            <Boil t={t} seed="s5">
+              <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
+              <Moon t={t} at={w(10, 2)} x={830} y={900} />
+              <House t={t} at={g(5) - 1} x={40} y={1200} w={1000} h={530} tone={PLASTER2}>
+                <Rawshan t={t} at={g(5) - 1} x={110} y={1290} w={220} h={200} lit />
+                <Rawshan t={t} at={g(5) - 1} x={760} y={1290} w={220} h={200} lit />
+                <Door t={t} at={g(5) - 1} x={455} y={1450} />
+              </House>
+              <Lantern t={t} at={g(5)} x={400} y={1400} s={0.8} />
+            </Boil>
+            <Character
+              kind="luay" t={t} frame={frame} at={w(11, 1)} y={1730} x={interpolate(walk(w(11, 3), g(6) - w(11, 3) + 0.4), [0, 1], [540, 820])}
+              walk={tq >= w(11, 3)}
+              keys={[[0, {...HOLD, look: 0.2}], [w(11, 3), {...HOLD, look: 1, head: 3}]]}
+              front={pot()}
+            />
+          </g>
         )}
         {inG(6, 7) && (
           // ويحط القدر في دكانه
-          <Boil t={t} seed="s6">
-            <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
-            <Ink t={t} at={g(6) - 1} d={R(80, 900, 920, 830)} fill="#6E4524" />
-            {/* striped awning */}
-            {Array.from({length: 8}, (_, i) => (
-              <Ink key={i} t={t} at={g(6) - 1} d={`M${80 + i * 115} 900 L${195 + i * 115} 900 L${195 + i * 115} 980 Q${137 + i * 115} 1010 ${80 + i * 115} 980 Z`} fill={i % 2 ? C.beige : GREEN} />
-            ))}
-            {[1180, 1380].map((y, r) => (
-              <g key={y}>
-                <Ink t={t} at={g(6) - 1} d={R(120, y, 840, 18)} fill={WOOD_D} />
-                {Array.from({length: 6}, (_, i) => <Jar key={i} t={t} at={g(6) - 1} x={190 + i * 140} y={y} c={SPICE[(i + r * 2) % 6]} h={110 + ((i + r) % 2) * 20} />)}
-              </g>
-            ))}
-            <Person t={t} at={g(6) - 1} src="father" x={110} y={1000} h={730} />
-            <Ink t={t} at={g(6) - 1} d={R(380, 1540, 620, 190)} fill={WOOD} />
-            <Ink t={t} at={g(6) - 1} d={R(360, 1520, 660, 26)} fill={WOOD_D} />
-            <Pop t={t} at={w(12, 1)} x={700} y={1470}><Pot t={t} at={-1} x={0} y={0} s={0.7} /></Pop>
-          </Boil>
+          <g {...seam(t, g(6), g(7))}>
+            <Boil t={t} seed="s6">
+              <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
+              <Ink t={t} at={g(6) - 1} d={R(80, 900, 920, 830)} fill="#6E4524" />
+              {Array.from({length: 8}, (_, i) => (
+                <Ink key={i} t={t} at={g(6) - 1} d={`M${80 + i * 115} 900 L${195 + i * 115} 900 L${195 + i * 115} 980 Q${137 + i * 115} 1010 ${80 + i * 115} 980 Z`} fill={i % 2 ? C.beige : GREEN} />
+              ))}
+              {[1180, 1380].map((y, r) => (
+                <g key={y}>
+                  <Ink t={t} at={g(6) - 1} d={R(120, y, 840, 18)} fill={WOOD_D} />
+                  {Array.from({length: 6}, (_, i) => <Jar key={i} t={t} at={g(6) - 1} x={190 + i * 140} y={y} c={SPICE[(i + r * 2) % 6]} h={110 + ((i + r) % 2) * 20} />)}
+                </g>
+              ))}
+            </Boil>
+            <Character
+              kind="luay" t={t} frame={frame} at={-1} x={270} y={1730}
+              keys={[[0, {...HOLD, look: 0.6}], [w(12, 1) - 0.25, {la: 10, le: 10, ra: 62, re: -6, look: 1, head: 6, lean: 4}], [w(13, 1), {la: 8, ra: 20, re: 30, look: 0, head: 0, lean: 0}]]}
+              front={tq < w(12, 1) ? pot() : undefined}
+              talk={[[w(13, 0), g(7) - 0.1]]}
+            />
+            <Ink t={t} at={-1} d={R(380, 1540, 620, 190)} fill={WOOD} />
+            <Ink t={t} at={-1} d={R(360, 1520, 660, 26)} fill={WOOD_D} />
+            <Pop t={t} at={w(12, 1)} x={650} y={1470}><Pot t={t} at={-1} x={0} y={0} s={0.7} /></Pop>
+          </g>
         )}
         {inG(7, 8) && (
           // وريحة الشربة تسبق مشيته، وتفوح الريحة في الحارة
-          <Boil t={t} seed="s7">
-            <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
-            <House t={t} at={g(7) - 1} x={40} y={1060} w={1000} h={670} tone={PLASTER2}>
-              {[0, 1, 2].map((i) => (
-                <Rawshan key={i} t={t} at={g(7) - 1} x={90 + i * 330} y={1150} w={240} h={220} lit={tq >= w(15, 2) + i * 0.25} />
-              ))}
-              <Door t={t} at={g(7) - 1} x={140} y={1450} />
-              <Door t={t} at={g(7) - 1} x={770} y={1450} />
-            </House>
-            {(() => {
-              const k = walk(g(7), 3.8);
-              const fx = interpolate(k, [0, 1], [130, 560]);
-              const bob = Math.floor(tq * 6) % 2 ? -8 : 0;
-              return (
-                <g>
-                  <Person t={t} at={-1} src="father" x={fx - 120} y={1130 + bob} h={600} />
-                  <Pot t={t} at={-1} x={fx - 30} y={1422 + bob} s={0.4} />
-                </g>
-              );
-            })()}
-            {/* the scent runs ahead of him, then fills the alley */}
-          </Boil>
+          <g {...seam(t, g(7), g(8))}>
+            <Boil t={t} seed="s7">
+              <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
+              <House t={t} at={g(7) - 1} x={40} y={1060} w={1000} h={670} tone={PLASTER2}>
+                {[0, 1, 2].map((i) => (
+                  <Rawshan key={i} t={t} at={g(7) - 1} x={90 + i * 330} y={1150} w={240} h={220} lit={tq >= w(15, 2) + i * 0.25} />
+                ))}
+                <Door t={t} at={g(7) - 1} x={140} y={1450} />
+                <Door t={t} at={g(7) - 1} x={770} y={1450} />
+              </House>
+            </Boil>
+            {/* the neighbours' kids come out of their door, sniffing the air */}
+            <Character kind="boy" t={t} frame={frame} at={w(15, 3)} x={820} y={1730} keys={[[0, {closed: true, head: -10, la: 20, ra: 20}], [w(15, 5) + 0.1, {closed: false, look: -1, head: -4, la: 70, le: 60}]]} />
+            <Character kind="girl" t={t} frame={frame} at={w(15, 4)} x={960} y={1730} keys={[[0, {closed: true, head: 10}], [w(15, 5) + 0.3, {closed: false, look: -1, head: 4}]]} />
+            <Character
+              kind="luay" t={t} frame={frame} at={-1} y={1730} x={interpolate(walk(g(7), 2.9), [0, 1], [140, 520])}
+              walk={tq < g(7) + 2.9}
+              keys={[[0, {...HOLD, look: 1, head: 3}], [g(7) + 2.9, {...HOLD, look: 1, head: 6}]]}
+              front={pot()}
+            />
+          </g>
         )}
-        {t >= g(8) && t < w(17, 2) - 0.05 && (
-          // ومع الأيام، أهل الحارة صاروا يسألوا: إيش الحكاية
-          <Boil t={t} seed="s8">
-            <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
-            <House t={t} at={g(8) - 1} x={40} y={1100} w={1000} h={630} tone={PLASTER}>
-              <Rawshan t={t} at={g(8) - 1} x={110} y={1200} w={260} h={240} lit />
-              <Rawshan t={t} at={g(8) - 1} x={700} y={1200} w={260} h={240} lit />
-              <Door t={t} at={g(8) - 1} x={455} y={1450} />
-            </House>
-          </Boil>
+        {inG(8, 10) && (
+          // ومع الأيام، أهل الحارة صاروا يسألوا: إيش الحكاية يا ستّي سلمة؟ وإيش سرّ طعمها اللي ما يتنسى؟
+          <g {...seam(t, g(8), g(10))}>
+            <Boil t={t} seed="s8">
+              <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
+              <House t={t} at={g(8) - 1} x={40} y={1060} w={560} h={670} tone={PLASTER}>
+                <Rawshan t={t} at={g(8) - 1} x={110} y={1140} w={240} h={230} lit />
+                <Door t={t} at={g(8) - 1} x={380} y={1450} />
+              </House>
+              <Lantern t={t} at={g(8) - 1} x={660} y={1300} s={0.8} />
+            </Boil>
+            <Character
+              kind="salma" t={t} frame={frame} at={-1} x={250} y={1730}
+              keys={[
+                [0, {la: 8, ra: 14, look: 0.6}],
+                [w(16, 3), {ra: 40, re: 70, look: 1, head: 4}],
+                [w(17, 4), {ra: 40, re: 70, look: 1, head: 8}],
+                [w(18, 1), {la: -14, le: 146, look: 0.6, head: -6}],
+                [w(19, 2), {la: -14, le: 146, closed: true, head: 6}],
+              ]}
+              holdR={<Ladle />}
+            />
+            {(
+              [
+                ['boy', 600, w(16, 1), 0],
+                ['girl', 770, w(16, 2), 1],
+                ['girl2', 930, w(16, 3), 2],
+              ] as const
+            ).map(([kind, x, at, i]) => (
+              <Character
+                key={kind} kind={kind} t={t} frame={frame} at={at} y={1730}
+                x={x + 260 * (1 - walk(at, 0.9))} walk={tq < at + 0.9}
+                keys={[
+                  [0, {look: -1, la: 6, ra: 6}],
+                  [w(16, 4) + i * 0.12, i === 0 ? {look: -1, la: 150, le: 40, head: -4} : {look: -1, ra: 40, re: 60, head: 4}],
+                  [w(17, 4) + 0.3, {look: -1, la: 20, ra: 20, head: i === 1 ? -4 : 0}],
+                  [w(18, 0), i === 1 ? {look: -1, la: 130, le: 70, head: -6} : {look: -1, head: 3}],
+                  [w(19, 2) + 0.3, {look: -1, la: 10, ra: 10, head: 0}],
+                ]}
+                talk={i === 0 ? [[w(17, 0) - 0.05, w(17, 4) + 0.35]] : i === 1 ? [[w(18, 0) - 0.05, w(19, 2) + 0.4]] : []}
+              />
+            ))}
+          </g>
         )}
         {inG(10, 11) && (
           // والسرّ كان في الخلطة
-          <Boil t={t} seed="s10">
-            <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
-            {[[220, 0], [400, 1], [680, 2], [860, 3]].map(([x, i]) => (
-              <Ink key={x} t={t} at={g(10) - 1 + i * 0.0} d={`M${x - 110} 1730 Q${x} ${1600 - (i % 2) * 40} ${x + 110} 1730 Z`} fill={SPICE[i]} />
-            ))}
-            <Ink t={t} at={g(10) - 1} d="M330 1440 L750 1440 Q740 1700 540 1710 Q340 1700 330 1440 Z" fill="#C9A04A" />
-            <Ink t={t} at={g(10) - 1} d="M310 1420 L770 1420 L770 1450 L310 1450 Z" fill="#A8822E" />
-            <Ink t={t} at={g(10) - 1} d="M600 1440 L820 1170 L860 1200 L650 1460 Z" fill="#B48A3A" />
-            {tq >= w(21, 1) && Array.from({length: 14}, (_, i) => {
-              const f = (tq - w(21, 1)) * 2 + random('sp' + i);
-              const y = 1000 + ((f * 420) % 440);
-              return <circle key={i} cx={360 + random('sx' + i) * 360} cy={y} r={10 + (i % 3) * 5} fill={SPICE[i % 6]} stroke={EDGE} strokeWidth={2} />;
-            })}
-            <Sparkles t={t} at={w(21, 1)} n={8} x0={260} x1={820} y0={1000} y1={1420} />
-          </Boil>
+          <g {...seam(t, g(10), g(11))}>
+            <Boil t={t} seed="s10">
+              <Ink t={t} at={-1} d="M40 1730 L1040 1730" w={10} />
+              {[[460, 0], [640, 1], [820, 2], [990, 3]].map(([x, i]) => (
+                <Ink key={x} t={t} at={g(10) - 1} d={`M${x - 100} 1730 Q${x} ${1610 - (i % 2) * 40} ${x + 100} 1730 Z`} fill={SPICE[i]} />
+              ))}
+            </Boil>
+            <g transform="translate(700 1730) scale(0.82) translate(-540 -1730)">
+              <Ink t={t} at={g(10) - 1} d="M330 1440 L750 1440 Q740 1700 540 1710 Q340 1700 330 1440 Z" fill="#C9A04A" />
+              <Ink t={t} at={g(10) - 1} d="M310 1420 L770 1420 L770 1450 L310 1450 Z" fill="#A8822E" />
+              <Ink t={t} at={g(10) - 1} d="M600 1440 L820 1170 L860 1200 L650 1460 Z" fill="#B48A3A" />
+            </g>
+            {tq >= w(21, 0) &&
+              Array.from({length: 12}, (_, i) => {
+                const f = ((tq - w(21, 0)) * 1.8 + random('sp' + i)) % 1;
+                return <circle key={i} cx={560 + random('sx' + i) * 120} cy={1340 + f * 160} r={8 + (i % 3) * 4} fill={SPICE[i % 6]} stroke={EDGE} strokeWidth={2} />;
+              })}
+            <Character
+              kind="salma" t={t} frame={frame} at={-1} x={300} y={1730} s={1.04}
+              keys={[
+                [0, {la: 32, le: -130, look: 0.2, head: -4}],
+                [w(20, 1), {la: 10, ra: 70, re: 30, look: 1, head: 6}],
+                [w(21, 1), {la: 10, ra: 78, re: 36, look: 0, head: 8, closed: true}],
+                [w(21, 1) + 0.45, {la: 10, ra: 78, re: 36, look: 0, head: 4, closed: false}],
+              ]}
+              talk={[[w(20, 0) - 0.05, g(11) - 0.15]]}
+              holdR={<SpiceJar c={SPICE[0]} />}
+            />
+            <Sparkles t={t} at={w(21, 1)} n={8} x0={260} x1={900} y0={1000} y1={1420} />
+          </g>
         )}
       </g>
     </svg>
@@ -631,27 +721,18 @@ const Wipe: React.FC<{at: number; color: string}> = ({at, color}) => {
 
 const Story: React.FC = () => {
   const t = useT();
-  const cardOn = t >= wordAt(17, 2) - 0.05 && t < gStart(10);
   const brand = t >= BRAND_AT() && t < END_AT();
   const end = t >= END_AT();
-  const k = cardOn ? (t - (wordAt(17, 2) - 0.05)) / (gStart(10) - wordAt(17, 2)) : 0;
   return (
     <AbsoluteFill>
       <Paper color={paperAt(t)} />
       <Chrome />
-      {!cardOn && !brand && !end && <DrawScenes t={t} />}
-      {t >= gStart(8) && t < wordAt(17, 2) - 0.05 && (
+      {!brand && !end && <DrawScenes t={t} />}
+      {t >= gStart(8) && t < gStart(10) - 0.2 && (
         <>
-          <QBubble t={t} at={wordAt(16, 4)} x={330} y={1140} r={-5} text="إيش الحكاية؟" />
-          <QBubble t={t} at={wordAt(16, 5)} x={760} y={1050} r={5} text="إيش سرّها؟" />
+          <QBubble t={t} at={wordAt(17, 0)} out={wordAt(18, 0)} x={640} y={990} r={-4} text="إيش الحكاية؟" />
+          <QBubble t={t} at={wordAt(18, 0)} x={770} y={990} r={4} text="وإيش سرّ طعمها؟" />
         </>
-      )}
-      {cardOn && (
-        <Card>
-          <AbsoluteFill>
-            <Img src={staticFile('family-src.jpg')} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: '30% 40%', transform: `scale(${1.05 + k * 0.12})`, transformOrigin: '25% 35%'}} />
-          </AbsoluteFill>
-        </Card>
       )}
       {brand && <BrandScene t={t} />}
       {end && <EndCard t={t} />}
