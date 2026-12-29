@@ -685,6 +685,11 @@ const FlatDefs: React.FC = () => (
         <stop offset="1" stopColor={b} />
       </linearGradient>
     ))}
+    <linearGradient id="gPillar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stopColor="#C9A87A" />
+      <stop offset="0.35" stopColor="#F4E2C2" />
+      <stop offset="1" stopColor="#B8956A" />
+    </linearGradient>
     <clipPath id="frameClip"><rect width="1080" height="1920" /></clipPath>
     <filter id="dof" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5" /></filter>
     <filter id="dofFar" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.6" /></filter>
@@ -1198,11 +1203,11 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
   };
   // scene index + connected transitions: pushes follow the action (camera rises, follows the walk), zooms go through a shared object
   const B = [0, g(2), g(3), g(5), g(6), g(7), g(8), g(10), g(11)];
-  type Tr = {k: 'push'; d: [number, number]} | {k: 'zoom'; a: [number, number]; b: [number, number]};
+  type Tr = {k: 'push'; d: [number, number]} | {k: 'zoom'; a: [number, number]; b: [number, number]; match?: boolean};
   const TR: Tr[] = [
-    {k: 'push', d: [0, 1]}, // alley → rooftops: the camera rises to the dome
+    {k: 'push', d: [-1, 0]}, // one continuous street: same sky, same ground
     {k: 'zoom', a: [940, 1225], b: [910, 810]}, // through the lit rawshan into the kitchen
-    {k: 'push', d: [0, 1]}, // kitchen lamp rises into the night moon
+    {k: 'zoom', a: [560, 552], b: [800, 640], match: true}, // into the kitchen lamp… out of the night moon
     {k: 'push', d: [-1, 0]}, // follow Luay walking right into his shop
     {k: 'push', d: [-1, 0]}, // …and on out into the alley
     {k: 'push', d: [1, 0]}, // pan back left to Salma's door as the kids walk over
@@ -1250,26 +1255,38 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
       const D = mx ? W : H;
       const b = pk * 9;
       const bl = b > 0.6 ? `${mx ? b : 0.01} ${my ? b : 0.01}` : null;
+      // a plaster pillar rides the seam, so the walk carries us through a doorway into the next place
+      const jx = mx < 0 ? W * (1 - u) : W * u;
       scene = (
         <>
           {layer(from, `translate(${mx * u * D} ${my * u * D})`, bl)}
           {layer(to, `translate(${-mx * (1 - u) * D} ${-my * (1 - u) * D})`, bl)}
+          {mx !== 0 && (
+            <g transform={`translate(${jx} 0)`} filter={bl ? `url(#mb${from})` : undefined}>
+              <rect x={-120} y={0} width={240} height={H} fill="url(#gPillar)" />
+              <rect x={-150} y={0} width={30} height={H} fill="rgba(40,18,6,.35)" />
+              <rect x={120} y={0} width={30} height={H} fill="rgba(40,18,6,.35)" />
+              <rect x={-140} y={300} width={280} height={40} fill="#D8B98A" />
+              <rect x={-140} y={1500} width={280} height={60} fill="#C9A87A" />
+            </g>
+          )}
         </>
       );
     } else {
       // zoom-through: grow into the shared object, the next scene grows out of the same spot
       const [ax, ay] = toScreen(from, tr.a);
       const [bx, by] = toScreen(to, tr.b);
-      const so = 1 + Math.pow(u, 2) * 2.6;
-      const sn = 0.82 + 0.18 * u;
+      const so = 1 + Math.pow(u, 2) * (tr.match ? 6 : 2.6);
+      const sn = tr.match ? 1 + Math.pow(1 - u, 2) * 5 : 0.82 + 0.18 * u;
       const ox = ax + (540 - ax) * u, oy = ay + (960 - ay) * u; // the old focus slides to centre while growing
-      const nx = bx, ny = by;
+      const nx = tr.match ? bx + (540 - bx) * (1 - u) : bx, ny = tr.match ? by + (960 - by) * (1 - u) : by;
       const b = pk * 6;
       const bl = b > 0.6 ? `${b}` : null;
       scene = (
         <>
           {layer(from, `translate(${ox} ${oy}) scale(${so}) translate(${-ax} ${-ay})`, bl, 1, false)}
-          {layer(to, `translate(${nx} ${ny}) scale(${sn}) translate(${-nx} ${-ny})`, bl, clamp01((raw - 0.3) / 0.35), false)}
+          {layer(to, `translate(${nx} ${ny}) scale(${sn}) translate(${-bx} ${-by})`, bl, tr.match ? (raw >= 0.5 ? 1 : 0) : clamp01((raw - 0.3) / 0.35), false)}
+          {tr.match && <rect width={W} height={H} fill="#FFF4D2" opacity={Math.pow(Math.sin(Math.PI * raw), 3)} />}
         </>
       );
     }
