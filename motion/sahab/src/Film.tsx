@@ -646,14 +646,20 @@ const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
 /** camera with intent: keys [time, scale, focusX, focusY] eased one into the next */
 type Cam = [number, number, number, number];
-const camAt = (keys: Cam[], t: number) => {
+const camAt0 = (keys: Cam[], t: number) => {
   let i = 0;
   while (i < keys.length - 1 && t >= keys[i + 1][0]) i++;
   const a = keys[i];
   const b = keys[Math.min(i + 1, keys.length - 1)];
   const u = b[0] > a[0] ? io(clamp01((t - a[0]) / (b[0] - a[0]))) : 0;
-  const s = a[1] + (b[1] - a[1]) * u, x = a[2] + (b[2] - a[2]) * u, y = a[3] + (b[3] - a[3]) * u;
-  return `translate(540 1000) scale(${s}) translate(${-x} ${-y})`;
+  const s0 = a[1] + (b[1] - a[1]) * u, x = a[2] + (b[2] - a[2]) * u, y = a[3] + (b[3] - a[3]) * u;
+  const s = 1 + (s0 - 1) * 0.35; // keep zoom subtle
+  return {s, x: 540 + (x - 540) * 0.7, y: 1000 + (y - 1000) * 0.7};
+};
+const camVals = camAt0;
+const camAt = (keys: Cam[], t: number) => {
+  const c = camAt0(keys, t);
+  return `translate(540 1000) scale(${c.s}) translate(${-c.x} ${-c.y})`;
 };
 
 const FlatDefs: React.FC = () => (
@@ -679,6 +685,14 @@ const FlatDefs: React.FC = () => (
         <stop offset="1" stopColor={b} />
       </linearGradient>
     ))}
+    <clipPath id="frameClip"><rect width="1080" height="1920" /></clipPath>
+    <filter id="dof" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5" /></filter>
+    <filter id="dofFar" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.6" /></filter>
+    <linearGradient id="gJar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stopColor="#FFFFFF" />
+      <stop offset="0.5" stopColor="#F5ECDB" />
+      <stop offset="1" stopColor="#CDBB9C" />
+    </linearGradient>
     <radialGradient id="gGlow">
       <stop offset="0" stopColor="#FFF3C4" stopOpacity="0.95" />
       <stop offset="0.35" stopColor="#FFD889" stopOpacity="0.45" />
@@ -716,7 +730,9 @@ const Pendant: React.FC<{x: number; y: number}> = ({x, y}) => (
 );
 const RawshanF: React.FC<{x: number; y: number; w: number; h: number; lit?: boolean}> = ({x, y, w, h, lit}) => (
   <g>
+    <rect x={x + 22} y={y - 10} width={w + 30} height={h + 110} rx={10} fill="rgba(60,28,8,.22)" />
     {lit && <Glow x={x + w / 2} y={y + h / 2} r={w * 1.1} o={0.8} />}
+    <path d={`M${x + w + 18} ${y - 40} L${x + w + 44} ${y - 24} L${x + w + 44} ${y + h + 56} L${x + w + 22} ${y + h + 40} Z`} fill="#5A3418" {...FS} />
     <rect x={x - 18} y={y - 40} width={w + 36} height={44} rx={6} fill="#8A5A2B" {...FS} />
     <path d={`M${x - 30} ${y - 40} L${x + w / 2} ${y - 90} L${x + w + 30} ${y - 40} Z`} fill="#6E4524" {...FS} />
     <rect x={x} y={y} width={w} height={h} fill={lit ? '#FFD98A' : '#C98E55'} {...FS} />
@@ -730,7 +746,9 @@ const RawshanF: React.FC<{x: number; y: number; w: number; h: number; lit?: bool
 const HouseF: React.FC<{x: number; y: number; w: number; h: number; tone?: string; children?: React.ReactNode}> = ({x, y, w, h, tone = 'url(#gPlaster)', children}) => (
   <g>
     <rect x={x} y={y} width={w} height={h} fill={tone} {...FS} />
-    <rect x={x - 14} y={y - 26} width={w + 28} height={30} fill="#D8B98A" {...FS} />
+    <rect x={x} y={y + 4} width={w} height={26} fill="rgba(60,28,8,.16)" />
+    <rect x={x - 14} y={y - 26} width={w + 28} height={30} fill="#E4C899" {...FS} />
+    <rect x={x - 14} y={y - 26} width={w + 28} height={8} fill="#FFF3DC" opacity={0.6} />
     <rect x={x + w - 40} y={y} width={40} height={h} fill="rgba(90,50,20,.10)" />
     {children}
   </g>
@@ -803,10 +821,26 @@ const FireF: React.FC<{t: number; x: number; y: number; s?: number}> = ({t, x, y
 };
 const JarF: React.FC<{x: number; y: number; c: string; h?: number}> = ({x, y, c, h = 120}) => (
   <g>
-    <path d={`M${x - 40} ${y} L${x - 40} ${y - h + 20} Q${x - 40} ${y - h} ${x - 20} ${y - h} L${x + 20} ${y - h} Q${x + 40} ${y - h} ${x + 40} ${y - h + 20} L${x + 40} ${y} Z`} fill="#FBF3E2" {...FS} />
+    <ellipse cx={x + 8} cy={y} rx={48} ry={8} fill="rgba(40,20,8,.25)" />
+    <path d={`M${x - 40} ${y} L${x - 40} ${y - h + 20} Q${x - 40} ${y - h} ${x - 20} ${y - h} L${x + 20} ${y - h} Q${x + 40} ${y - h} ${x + 40} ${y - h + 20} L${x + 40} ${y} Z`} fill="url(#gJar)" {...FS} />
     <rect x={x - 32} y={y - h * 0.7} width={64} height={h * 0.7 - 8} fill={c} />
     <rect x={x - 28} y={y - h - 22} width={56} height={24} rx={4} fill="#8A5A2B" {...FS} />
     <rect x={x - 30} y={y - h + 14} width={14} height={h * 0.5} rx={6} fill="#FFFFFF" opacity={0.5} />
+  </g>
+);
+const Jug: React.FC<{x: number; y: number; s?: number}> = ({x, y, s = 1}) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <path d="M-90 0 Q-130 -120 -60 -190 L-40 -230 L40 -230 L60 -190 Q130 -120 90 0 Z" fill="url(#gCopper)" {...FS} />
+    <rect x={-52} y={-250} width={104} height={28} rx={8} fill="#8A4418" {...FS} />
+    <path d="M-60 -150 Q-80 -90 -60 -40" fill="none" stroke="#F2B07A" strokeWidth={12} strokeLinecap="round" />
+  </g>
+);
+const Sack: React.FC<{x: number; y: number; c: string}> = ({x, y, c}) => (
+  <g transform={`translate(${x} ${y})`}>
+    <path d="M-120 0 Q-140 -170 -90 -230 L90 -230 Q140 -170 120 0 Z" fill="#C9A06A" {...FS} />
+    <path d="M-90 -230 Q-100 -270 -60 -260 Q0 -300 60 -260 Q100 -270 90 -230 Z" fill="#B48A55" {...FS} />
+    <ellipse cx={0} cy={-238} rx={78} ry={22} fill={c} {...FS} />
+    <path d="M-70 -200 Q-90 -110 -70 -30" fill="none" stroke="#E6C894" strokeWidth={14} strokeLinecap="round" />
   </g>
 );
 const Stars: React.FC<{t: number}> = ({t}) => (
@@ -873,7 +907,6 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
   const frame = Math.round(t * FPS);
   const w = wordAt;
   const g = (i: number) => gStart(i);
-  const inG = (a: number, b: number) => t >= g(a) && t < g(b);
   const lin = (a: number, d: number) => clamp01((t - a) / d);
   const stir = (a: number, b: number): Key[] => {
     const ks: Key[] = [];
@@ -883,19 +916,26 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
   const HOLD: Pose = {la: -24, le: 34, ra: -24, re: 34};
   const held = () => <PotF x={0} y={-330} s={0.55} />;
   const F = 1560; // floor line
-  const seamX = (a: number, b: number) => {
-    const sd = seam(t, a, b);
-    return sd.transform;
-  };
+  const build = (si: number): {cam: Cam[]; body: React.ReactNode} => {
   let cam: Cam[] = [[0, 1, 540, 1000]];
   let body: React.ReactNode = null;
-  if (inG(0, 2)) {
+  /** parallax: f < 1 drifts slower than the set (far), f > 1 faster (near, out of focus) */
+  const Par: React.FC<{f: number; children: React.ReactNode}> = ({f, children}) => {
+    const c = camVals(cam, t);
+    const sf = 1 + (c.s - 1) * f;
+    const xf = 540 + (c.x - 540) * f;
+    const yf = 1000 + (c.y - 1000) * f;
+    return <g transform={`translate(${c.x} ${c.y}) scale(${sf / c.s}) translate(${-xf} ${-yf})`} filter={f > 1.2 ? 'url(#dof)' : f < 0.6 ? 'url(#dofFar)' : undefined}>{children}</g>;
+  };
+  if (si === 0) {
     cam = [[0, 1.12, 540, 1060], [g(2), 1.32, 600, 1120]];
     body = (
       <g>
         <rect x={-500} y={-200} width={2100} height={F + 200} fill="url(#gDusk)" />
-        <Glow x={760} y={700} r={420} o={0.7} />
-        <Palm x={980} y={1000} s={0.9} />
+        <Par f={0.4}>
+          <Glow x={760} y={700} r={420} o={0.7} />
+          <Palm x={980} y={1000} s={0.9} />
+        </Par>
         <HouseF x={-260} y={640} w={640} h={F - 640}>
           <RawshanF x={-120} y={780} w={300} h={330} lit={t >= w(2, 1)} />
           <DoorF x={150} y={F - 330} w={190} h={330} />
@@ -908,17 +948,20 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
         <rect x={-500} y={F} width={2100} height={600} fill="url(#gFloor)" />
         {Array.from({length: 14}, (_, i) => <ellipse key={i} cx={-200 + i * 120 + (i % 2) * 40} cy={F + 60 + (i % 3) * 70} rx={46} ry={16} fill="rgba(255,220,170,.18)" />)}
         <Tag t={t} at={w(3, 0)} x={540} y={1300} text="المدينة المنورة" size={76} />
+        <Par f={1.5}><LanternF x={-60} y={1500} s={1.6} /><Jug x={1080} y={1900} s={1.7} /></Par>
       </g>
     );
-  } else if (inG(2, 3)) {
+  } else if (si === 1) {
     cam = [[g(2), 1.25, 540, 1250], [w(5, 1), 1.05, 540, 1100], [g(3), 1.0, 540, 1060]];
     const rise = t >= w(5, 1) ? backOut(clamp01((t - w(5, 1)) / 0.6)) : 0;
     body = (
       <g>
         <rect x={-500} y={-200} width={2100} height={F + 200} fill="url(#gDusk)" />
-        <Glow x={540} y={900} r={520} o={0.5} />
-        {rise > 0 && <g transform={`translate(0 ${(1 - rise) * 420})`}><DomeF x={540} y={1300} s={1.05} /></g>}
-        <Palm x={180} y={1260} s={0.8} />
+        <Par f={0.45}>
+          <Glow x={540} y={900} r={520} o={0.5} />
+          {rise > 0 && <g transform={`translate(0 ${(1 - rise) * 420})`}><DomeF x={540} y={1300} s={1.05} /></g>}
+          <Palm x={180} y={1260} s={0.8} />
+        </Par>
         <HouseF x={-300} y={980} w={560} h={F - 980}>
           <RawshanF x={-150} y={1080} w={260} h={260} lit />
         </HouseF>
@@ -930,7 +973,7 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
         <Tag t={t} at={w(5, 1)} x={540} y={1440} text="الحرم النبوي" size={64} color="#2E8A50" />
       </g>
     );
-  } else if (inG(3, 5)) {
+  } else if (si === 2) {
     cam = [
       [g(3), 1.0, 540, 1080], [w(6, 1), 1.0, 540, 1080], [w(7, 0), 1.38, 470, 1130], [w(8, 0) - 0.1, 1.38, 520, 1130],
       [w(8, 0) + 0.4, 1.04, 600, 1110], [w(9, 0), 1.04, 600, 1110], [w(9, 2), 1.3, 560, 1090], [g(5), 1.36, 560, 1090],
@@ -989,17 +1032,20 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
           holdL={<SpiceJar c={SPICE[1]} />}
         />
         <Tag t={t} at={w(9, 2)} x={640} y={880} text="سرّ الخلطة" size={70} />
+        <Par f={1.5}><Jug x={-40} y={1960} s={1.9} /></Par>
         <Sparkles t={t} at={w(9, 3)} n={6} x0={420} x1={860} y0={760} y1={1050} />
       </g>
     );
-  } else if (inG(5, 6)) {
+  } else if (si === 3) {
     const lx = interpolate(lin(w(11, 3), g(6) - w(11, 3) + 0.4), [0, 1], [540, 880]);
     cam = [[g(5), 1.0, 540, 1060], [w(11, 1), 1.18, 560, 1130], [g(6), 1.22, lx, 1130]];
     body = (
       <g>
         <rect x={-500} y={-200} width={2100} height={F + 200} fill="url(#gNight)" />
-        <Stars t={t} />
-        <MoonF x={820} y={620} />
+        <Par f={0.3}>
+          <Stars t={t} />
+          <MoonF x={820} y={620} />
+        </Par>
         <HouseF x={-300} y={1020} w={1700} h={F - 1020} tone="url(#gPlasterN)">
           <RawshanF x={40} y={1110} w={240} h={220} lit />
           <RawshanF x={800} y={1110} w={240} h={220} lit />
@@ -1011,7 +1057,7 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
         <Character kind="luay" t={t} frame={frame} at={w(11, 1)} y={F} x={lx} walk={t >= w(11, 3)} keys={[[0, {...HOLD, look: 0.2}], [w(11, 3), {...HOLD, look: 1, head: 3}]]} front={held()} />
       </g>
     );
-  } else if (inG(6, 7)) {
+  } else if (si === 4) {
     cam = [[g(6), 1.22, 470, 1130], [w(12, 1), 1.3, 520, 1150], [g(7), 1.4, 520, 1120]];
     body = (
       <g>
@@ -1037,15 +1083,18 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
         <rect x={380} y={1280} width={1140} height={30} fill="#5A3418" {...FS} />
         {t >= w(12, 1) && <g transform={`translate(700 ${1240 - (1 - backOut(lin(w(12, 1), 0.35))) * 50})`}><PotF x={0} y={0} s={0.66} /></g>}
         <Tag t={t} at={w(13, 1)} x={540} y={1440} text="سحاب طابة للعطارة" size={50} color="#2E8A50" r={0} />
+        <Par f={1.5}>{[[-60, 0], [140, 2], [1120, 4]].map(([x, i]) => <Sack key={x} x={x} y={1930} c={SPICE[i]} />)}</Par>
       </g>
     );
-  } else if (inG(7, 8)) {
+  } else if (si === 5) {
     const lx = interpolate(io(lin(g(7), 2.9)), [0, 1], [120, 520]);
     cam = [[g(7), 1.15, 260, 1120], [g(7) + 2.9, 1.15, 540, 1120], [w(15, 3), 1.1, 700, 1110], [g(8), 1.12, 720, 1110]];
     body = (
       <g>
         <rect x={-500} y={-200} width={2100} height={F + 200} fill="url(#gNight)" />
-        <Stars t={t} />
+        <Par f={0.3}>
+          <Stars t={t} />
+        </Par>
         <HouseF x={-300} y={880} w={1700} h={F - 880} tone="url(#gPlasterN)">
           {[0, 1, 2, 3].map((i) => <RawshanF key={i} x={-160 + i * 380} y={980} w={240} h={220} lit={t >= w(15, 2) + i * 0.25} />)}
           <DoorF x={120} y={F - 310} w={180} h={310} />
@@ -1058,7 +1107,7 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
         <Tag t={t} at={w(15, 3)} x={880} y={900} text="ريحة الشربة" size={60} />
       </g>
     );
-  } else if (inG(8, 10)) {
+  } else if (si === 6) {
     cam = [
       [g(8), 1.0, 560, 1080], [w(17, 0) - 0.4, 1.0, 560, 1080], [w(17, 0), 1.45, 640, 1250], [w(17, 4) + 0.2, 1.45, 640, 1250],
       [w(18, 0), 1.45, 790, 1260], [w(19, 0) - 0.1, 1.45, 790, 1260], [w(19, 0) + 0.3, 1.25, 400, 1080], [g(10), 1.32, 380, 1070],
@@ -1106,9 +1155,10 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
         ))}
         <Say t={t} at={w(17, 0)} out={w(18, 0)} x={660} y={1030} text="إيش الحكاية؟" tail={-20} />
         <Say t={t} at={w(18, 0)} out={w(19, 0)} x={780} y={1040} text="وإيش سرّ طعمها؟" tail={10} />
+        <Par f={1.5}><Palm x={1180} y={2100} s={1.3} c="#4E6A30" /></Par>
       </g>
     );
-  } else if (inG(10, 11)) {
+  } else if (si === 7) {
     cam = [[g(10), 1.3, 500, 1120], [g(11), 1.46, 520, 1110]];
     body = (
       <g>
@@ -1139,26 +1189,63 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
             return <circle key={i} cx={640 + random('sx' + i) * 120} cy={1080 + f * 120} r={8 + (i % 3) * 4} fill={SPICE[i % 6]} />;
           })}
         <Tag t={t} at={w(21, 1)} x={720} y={900} text="الخلطة" size={80} />
+        <Par f={1.5}><Sack x={-30} y={1960} c={SPICE[4]} /></Par>
         <Sparkles t={t} at={w(21, 1)} n={8} x0={420} x1={980} y0={780} y1={1200} />
       </g>
     );
   }
+  return {cam, body};
+  };
+  // scene index + directional push transitions (up / left / down / right …)
+  const B = [0, g(2), g(3), g(5), g(6), g(7), g(8), g(10), g(11)];
+  const DIRS: [number, number][] = [[0, -1], [-1, 0], [0, 1], [1, 0], [0, -1], [-1, 0], [0, 1]];
+  let si = 0;
+  while (si < B.length - 2 && t >= B[si + 1]) si++;
+  const HALF = 0.32;
+  const layer = (i: number, dx: number, dy: number, blur: string | null) => {
+    const {cam, body} = build(i);
+    return (
+      <g key={i} transform={`translate(${dx} ${dy})`}>
+        <g clipPath="url(#frameClip)" filter={blur ? `url(#mb${i})` : undefined}>
+          {blur && (
+            <defs>
+              <filter id={`mb${i}`} x="-5%" y="-5%" width="110%" height="110%">
+                <feGaussianBlur stdDeviation={blur} />
+              </filter>
+            </defs>
+          )}
+          <rect width={W} height={H} fill="#3A1C0C" />
+          <g transform={camAt(cam, t)}>{body}</g>
+        </g>
+      </g>
+    );
+  };
+  let scene: React.ReactNode;
+  const next = si + 1 < B.length - 1 && t > B[si + 1] - HALF ? si + 1 : -1;
+  const prev = si > 0 && t < B[si] + HALF ? si - 1 : -1;
+  if (next >= 0 || prev >= 0) {
+    const from = next >= 0 ? si : prev;
+    const to = from + 1;
+    const c = B[to];
+    const u = io(clamp01((t - (c - HALF)) / (2 * HALF)));
+    const [mx, my] = DIRS[from];
+    const D = mx ? W : H;
+    const b = Math.sin(Math.PI * u) * 16;
+    const bl = `${mx ? b : 0.01} ${my ? b : 0.01}`;
+    scene = (
+      <>
+        {layer(from, mx * u * D, my * u * D, b > 0.5 ? bl : null)}
+        {layer(to, -mx * (1 - u) * D, -my * (1 - u) * D, b > 0.5 ? bl : null)}
+      </>
+    );
+  } else scene = layer(si, 0, 0, null);
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: 'absolute', inset: 0}}>
       <FlatDefs />
       <PaperDefs />
-      <g transform={camAt(cam, t)}>
-        <g transform={seamX(...((): [number, number] => {
-          const S = [0, g(2), g(3), g(5), g(6), g(7), g(8), g(10), g(11)];
-          let i = 0;
-          while (i < S.length - 1 && t >= S[i + 1]) i++;
-          return [S[i], S[i + 1] ?? 99];
-        })())}>{body}</g>
-      </g>
+      {scene}
       <rect width={W} height={H} fill="url(#gVig)" />
       <rect width={W} height={760} fill={isNight(t) ? 'url(#scrimN)' : 'url(#scrimD)'} />
-      <Swoop t={t} at={g(5)} text="بعد التراويح" />
-      <Swoop t={t} at={g(10)} text="والسرّ…" />
     </svg>
   );
 };

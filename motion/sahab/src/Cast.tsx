@@ -56,7 +56,13 @@ const LOOK: Record<Kind, {skin: string; dress: string; trim: string; scale: numb
 };
 
 const LINE = '#3B2416';
-const S = {stroke: LINE, strokeWidth: 4, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const};
+/** lighten (>1) or darken (<1) a #rrggbb colour */
+const shade = (hex: string, k: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (v: number) => Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) * 2.2 : v * k)));
+  return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => c(v).toString(16).padStart(2, '0')).join('')}`;
+};
+const S = {stroke: LINE, strokeWidth: 3, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const};
 
 /** a two-segment arm hanging from (0,0): wide Hijazi sleeve + hand */
 const Arm: React.FC<{a: number; e: number; side: 1 | -1; skin: string; dress: string; trim: string; hold?: React.ReactNode}> = ({a, e, side, skin, dress, trim, hold}) => (
@@ -101,7 +107,7 @@ const Face: React.FC<{kind: Kind; skin: string; open: number; blink: boolean; lo
   return (
     <g>
       <ellipse cx={0} cy={0} rx={70} ry={78} fill={skin} {...S} />
-      <path d="M30 -70 Q70 -40 68 10 Q60 60 20 76 Q52 30 30 -70 Z" fill="rgba(150,70,40,.12)" />
+      <ellipse cx={-26} cy={-40} rx={22} ry={12} fill="#FFFFFF" opacity={0.25} />
       <g transform="translate(0 -6)">
         {eye(-27)}
         {eye(27)}
@@ -127,7 +133,7 @@ const Face: React.FC<{kind: Kind; skin: string; open: number; blink: boolean; lo
 /** head-wear behind the face (shawl back / braids) */
 const HairBack: React.FC<{kind: Kind}> = ({kind}) => {
   if (kind === 'salma' || kind === 'zubaida')
-    return <path d="M-96 -40 Q-110 -130 0 -128 Q110 -130 96 -40 L118 150 Q0 176 -118 150 Z" fill="#FFFFFF" {...S} />;
+    return <path d="M-96 -40 Q-110 -130 0 -128 Q110 -130 96 -40 L118 150 Q0 176 -118 150 Z" fill="url(#shawl3d)" {...S} />;
   if (kind === 'girl')
     return (
       <g fill="#2A1710" {...S}>
@@ -147,7 +153,7 @@ const HairFront: React.FC<{kind: Kind; trim: string}> = ({kind, trim}) => {
       return (
         <g>
           <path d="M-60 -40 Q0 -86 60 -40 Q30 -60 0 -56 Q-30 -60 -60 -40 Z" fill={hair} stroke={INK} strokeWidth={4} />
-          <path d="M-92 40 Q-100 -104 0 -108 Q100 -104 92 40 Q86 -60 0 -72 Q-86 -60 -92 40 Z" fill="#FFFFFF" {...S} />
+          <path d="M-92 40 Q-100 -104 0 -108 Q100 -104 92 40 Q86 -60 0 -72 Q-86 -60 -92 40 Z" fill="url(#shawl3d)" {...S} />
           {/* little red flowers (salma) / gold dots (zubaida) on the shawl */}
           {[-58, -20, 20, 58].map((x, i) => (
             <circle key={x} cx={x} cy={-88 + Math.abs(x) * 0.35} r={7} fill={kind === 'salma' ? '#C8463C' : trim} stroke={INK} strokeWidth={2} opacity={i % 2 ? 0.9 : 1} />
@@ -159,7 +165,7 @@ const HairFront: React.FC<{kind: Kind; trim: string}> = ({kind, trim}) => {
       return (
         <g>
           {/* ghabani turban: wrapped yellow cloth with fringe */}
-          <path d="M-84 -36 Q-96 -120 -20 -134 Q40 -150 84 -112 Q104 -70 84 -36 Q0 -58 -84 -36 Z" fill="#E9C24A" {...S} />
+          <path d="M-84 -36 Q-96 -120 -20 -134 Q40 -150 84 -112 Q104 -70 84 -36 Q0 -58 -84 -36 Z" fill="url(#turb3d)" {...S} />
           <path d="M-74 -60 Q0 -96 78 -66 M-60 -98 Q10 -128 70 -100" fill="none" stroke="#B58A22" strokeWidth={6} strokeLinecap="round" />
           <path d="M-84 -40 Q0 -60 84 -40 L82 -24 Q0 -44 -82 -24 Z" fill="#F3D677" {...S} />
           {Array.from({length: 7}, (_, i) => (
@@ -270,6 +276,30 @@ export const Character: React.FC<{
   return (
     <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${(flip ? -1 : 1) * k} ${k * sy})`}>
       <defs>
+        <linearGradient id={`dr-${kind}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#FFFFFF" />
+          <stop offset="0.45" stopColor={L.dress} />
+          <stop offset="1" stopColor={shade(L.dress, 0.8)} />
+        </linearGradient>
+        <radialGradient id={`sk-${kind}`} cx="0.36" cy="0.32" r="0.75">
+          <stop offset="0" stopColor={shade(L.skin, 1.12)} />
+          <stop offset="0.6" stopColor={L.skin} />
+          <stop offset="1" stopColor={shade(L.skin, 0.78)} />
+        </radialGradient>
+        <radialGradient id="shawl3d" cx="0.35" cy="0.25" r="0.85">
+          <stop offset="0" stopColor="#FFFFFF" />
+          <stop offset="0.7" stopColor="#F1ECE3" />
+          <stop offset="1" stopColor="#CFC5B5" />
+        </radialGradient>
+        <radialGradient id="turb3d" cx="0.35" cy="0.3" r="0.8">
+          <stop offset="0" stopColor="#FFE38A" />
+          <stop offset="0.6" stopColor="#E9C24A" />
+          <stop offset="1" stopColor="#B88A22" />
+        </radialGradient>
+        <radialGradient id="ao3d" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#2A1408" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#2A1408" stopOpacity="0" />
+        </radialGradient>
         <filter id={id} x="-20%" y="-10%" width="140%" height="120%">
           <feMorphology in="SourceAlpha" operator="dilate" radius={7 / k} result="grow" />
           <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="5" result="n" />
@@ -283,25 +313,26 @@ export const Character: React.FC<{
           <feDropShadow in="m" dx="0" dy={8 / k} stdDeviation={6 / k} floodColor="#3A2310" floodOpacity="0.32" />
         </filter>
       </defs>
-      <ellipse cx={0} cy={0} rx={130} ry={18} fill="rgba(58,35,16,.22)" />
-      <g filter={paper ? `url(#${id})` : undefined} transform={`translate(0 ${bob})`}>
+      <ellipse cx={0} cy={0} rx={150} ry={26} fill="url(#ao3d)" />
+      <g filter={paper ? `url(#${id})` : undefined} transform={`translate(0 ${bob}) scale(1 ${paper ? 1 : 1 + Math.sin(tq * 2.4 + random('br' + kind) * 6) * 0.006})`}>
         {/* feet */}
         <ellipse cx={-42} cy={-12 - (walk && ph ? 14 : 0)} rx={34} ry={16} fill="#6B4426" {...S} />
         <ellipse cx={42} cy={-12 - (walk && !ph ? 14 : 0)} rx={34} ry={16} fill="#6B4426" {...S} />
-        <Body kind={kind} dress={L.dress} trim={L.trim} />
+        <Body kind={kind} dress={`url(#dr-${kind})`} trim={L.trim} />
         {front}
-        <g transform={`translate(0 -566) rotate(${P.head ?? 0}) scale(${L.head})`}>
+        <ellipse cx={0} cy={-560} rx={80} ry={22} fill="url(#ao3d)" />
+        <g transform={`translate(0 -566) rotate(${(P.head ?? 0) + (talking && !paper ? Math.sin(tq * 9) * 2.2 : 0)}) scale(${L.head})`}>
           <g transform="translate(0 -84)">
             <HairBack kind={kind} />
-            <Face kind={kind} skin={L.skin} open={open} blink={!!blink} look={P.look ?? 0} />
+            <Face kind={kind} skin={`url(#sk-${kind})`} open={open} blink={!!blink} look={P.look ?? 0} />
             <HairFront kind={kind} trim={L.trim} />
           </g>
         </g>
         <g transform="translate(-94 -530)">
-          <Arm a={(P.la ?? 6) + swing} e={P.le ?? 8} side={1} skin={L.skin} dress={L.dress} trim={L.trim} hold={holdL} />
+          <Arm a={(P.la ?? 6) + swing} e={P.le ?? 8} side={1} skin={`url(#sk-${kind})`} dress={`url(#dr-${kind})`} trim={L.trim} hold={holdL} />
         </g>
         <g transform="translate(94 -530)">
-          <Arm a={(P.ra ?? 6) - swing} e={P.re ?? 8} side={-1} skin={L.skin} dress={L.dress} trim={L.trim} hold={holdR} />
+          <Arm a={(P.ra ?? 6) - swing} e={P.re ?? 8} side={-1} skin={`url(#sk-${kind})`} dress={`url(#dr-${kind})`} trim={L.trim} hold={holdR} />
         </g>
       </g>
     </g>
