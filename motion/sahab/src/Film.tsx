@@ -637,6 +637,532 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
   );
 };
 
+/* ───────── flat-cartoon story (reference look: full-bleed warm interiors, glowing lamps, camera moves) ───────── */
+const LN = '#3B2416';
+const FS = {stroke: LN, strokeWidth: 4, strokeLinejoin: 'round' as const};
+const io = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const backOut = (x: number) => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+
+/** camera with intent: keys [time, scale, focusX, focusY] eased one into the next */
+type Cam = [number, number, number, number];
+const camAt = (keys: Cam[], t: number) => {
+  let i = 0;
+  while (i < keys.length - 1 && t >= keys[i + 1][0]) i++;
+  const a = keys[i];
+  const b = keys[Math.min(i + 1, keys.length - 1)];
+  const u = b[0] > a[0] ? io(clamp01((t - a[0]) / (b[0] - a[0]))) : 0;
+  const s = a[1] + (b[1] - a[1]) * u, x = a[2] + (b[2] - a[2]) * u, y = a[3] + (b[3] - a[3]) * u;
+  return `translate(540 1000) scale(${s}) translate(${-x} ${-y})`;
+};
+
+const FlatDefs: React.FC = () => (
+  <defs>
+    {(
+      [
+        ['gDusk', '#FFE3B3', '#F6A46A'],
+        ['gNight', '#1F2452', '#5A3D73'],
+        ['gWall', '#FBD9AC', '#F0A26C'],
+        ['gWallN', '#7D6A9A', '#4D3F6C'],
+        ['gWood', '#C8804B', '#94512D'],
+        ['gFloor', '#B76A3D', '#7E4022'],
+        ['gShop', '#8A5530', '#5A3418'],
+        ['gPlaster', '#F7E6C8', '#E7CDA2'],
+        ['gPlaster2', '#F1D8AE', '#DDBB86'],
+        ['gPlasterN', '#8C7BA6', '#665784'],
+        ['gCopper', '#D9874A', '#9B4B1F'],
+        ['gGold', '#F3C25A', '#D08C2A'],
+      ] as const
+    ).map(([id, a, b]) => (
+      <linearGradient key={id} id={id} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor={a} />
+        <stop offset="1" stopColor={b} />
+      </linearGradient>
+    ))}
+    <radialGradient id="gGlow">
+      <stop offset="0" stopColor="#FFF3C4" stopOpacity="0.95" />
+      <stop offset="0.35" stopColor="#FFD889" stopOpacity="0.45" />
+      <stop offset="1" stopColor="#FFC060" stopOpacity="0" />
+    </radialGradient>
+    <linearGradient id="scrimD" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stopColor="#FFF1DC" stopOpacity="0.92" />
+      <stop offset="0.65" stopColor="#FFF1DC" stopOpacity="0.7" />
+      <stop offset="1" stopColor="#FFF1DC" stopOpacity="0" />
+    </linearGradient>
+    <linearGradient id="scrimN" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stopColor="#141633" stopOpacity="0.8" />
+      <stop offset="0.65" stopColor="#141633" stopOpacity="0.55" />
+      <stop offset="1" stopColor="#141633" stopOpacity="0" />
+    </linearGradient>
+    <radialGradient id="gVig" cx="0.5" cy="0.55" r="0.75">
+      <stop offset="0.6" stopColor="#3A1C0C" stopOpacity="0" />
+      <stop offset="1" stopColor="#3A1C0C" stopOpacity="0.35" />
+    </radialGradient>
+    <pattern id="lat" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="34" height="34" fill="none" />
+      <path d="M0 0 L0 34 M0 0 L34 0" stroke="#6B3E1E" strokeWidth="8" />
+    </pattern>
+  </defs>
+);
+
+const Glow: React.FC<{x: number; y: number; r: number; o?: number}> = ({x, y, r, o = 1}) => <circle cx={x} cy={y} r={r} fill="url(#gGlow)" opacity={o} />;
+const Pendant: React.FC<{x: number; y: number}> = ({x, y}) => (
+  <g>
+    <Glow x={x} y={y + 50} r={260} />
+    <path d={`M${x} -200 L${x} ${y}`} stroke={LN} strokeWidth={5} />
+    <path d={`M${x - 80} ${y + 70} Q${x - 70} ${y - 10} ${x} ${y - 8} Q${x + 70} ${y - 10} ${x + 80} ${y + 70} Z`} fill="url(#gCopper)" {...FS} />
+    <ellipse cx={x} cy={y + 72} rx={34} ry={16} fill="#FFF1C2" />
+  </g>
+);
+const RawshanF: React.FC<{x: number; y: number; w: number; h: number; lit?: boolean}> = ({x, y, w, h, lit}) => (
+  <g>
+    {lit && <Glow x={x + w / 2} y={y + h / 2} r={w * 1.1} o={0.8} />}
+    <rect x={x - 18} y={y - 40} width={w + 36} height={44} rx={6} fill="#8A5A2B" {...FS} />
+    <path d={`M${x - 30} ${y - 40} L${x + w / 2} ${y - 90} L${x + w + 30} ${y - 40} Z`} fill="#6E4524" {...FS} />
+    <rect x={x} y={y} width={w} height={h} fill={lit ? '#FFD98A' : '#C98E55'} {...FS} />
+    <rect x={x} y={y} width={w} height={h} fill="url(#lat)" />
+    {[1, 2].map((k) => <path key={k} d={`M${x + (w * k) / 3} ${y} L${x + (w * k) / 3} ${y + h}`} stroke="#6B3E1E" strokeWidth={10} />)}
+    <rect x={x} y={y} width={w} height={h} fill="none" stroke="#6B3E1E" strokeWidth={14} />
+    <rect x={x - 22} y={y + h} width={w + 44} height={40} rx={6} fill="#8A5A2B" {...FS} />
+    {Array.from({length: Math.floor(w / 40)}, (_, i) => <rect key={i} x={x + 6 + i * 40} y={y + h + 40} width={22} height={34} fill="#6E4524" />)}
+  </g>
+);
+const HouseF: React.FC<{x: number; y: number; w: number; h: number; tone?: string; children?: React.ReactNode}> = ({x, y, w, h, tone = 'url(#gPlaster)', children}) => (
+  <g>
+    <rect x={x} y={y} width={w} height={h} fill={tone} {...FS} />
+    <rect x={x - 14} y={y - 26} width={w + 28} height={30} fill="#D8B98A" {...FS} />
+    <rect x={x + w - 40} y={y} width={40} height={h} fill="rgba(90,50,20,.10)" />
+    {children}
+  </g>
+);
+const DoorF: React.FC<{x: number; y: number; w?: number; h?: number; open?: number}> = ({x, y, w = 180, h = 300, open = 0}) => (
+  <g>
+    <path d={`M${x} ${y + h} L${x} ${y + 80} Q${x + w / 2} ${y - 20} ${x + w} ${y + 80} L${x + w} ${y + h} Z`} fill={open > 0 ? '#FFD98A' : 'url(#gWood)'} {...FS} />
+    {open > 0 && <Glow x={x + w / 2} y={y + h * 0.6} r={w * 1.2} o={0.7} />}
+    <g transform={`translate(${x} 0) scale(${1 - open * 0.75} 1) translate(${-x} 0)`}>
+      <path d={`M${x} ${y + h} L${x} ${y + 80} Q${x + w / 2} ${y - 20} ${x + w} ${y + 80} L${x + w} ${y + h} Z`} fill="url(#gWood)" {...FS} />
+      <path d={`M${x + w / 2} ${y + 30} L${x + w / 2} ${y + h}`} stroke="#5A3418" strokeWidth={6} />
+      {[0.33, 0.66].map((k) => <path key={k} d={`M${x + 14} ${y + h * k + 40} L${x + w - 14} ${y + h * k + 40}`} stroke="#5A3418" strokeWidth={4} opacity={0.6} />)}
+      <circle cx={x + w / 2 - 20} cy={y + h * 0.6} r={8} fill={cfg.gold} />
+      <circle cx={x + w / 2 + 20} cy={y + h * 0.6} r={8} fill={cfg.gold} />
+    </g>
+  </g>
+);
+const LanternF: React.FC<{x: number; y: number; s?: number}> = ({x, y, s = 1}) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <Glow x={0} y={0} r={200} />
+    <path d="M0 -120 L0 -70 M0 -120 L-50 -120" stroke={LN} strokeWidth={6} fill="none" />
+    <path d="M-36 -70 L36 -70 L26 -54 L-26 -54 Z" fill="#6E4524" {...FS} />
+    <rect x={-26} y={-54} width={52} height={80} rx={8} fill="#FFE29A" {...FS} />
+    <path d="M-32 26 L32 26 L20 44 L-20 44 Z" fill="#6E4524" {...FS} />
+  </g>
+);
+const DomeF: React.FC<{x: number; y: number; s?: number}> = ({x, y, s = 1}) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <rect x={190} y={-620} width={70} height={660} fill="#F7EEDC" {...FS} />
+    <rect x={176} y={-440} width={98} height={24} fill="#E2CBA2" {...FS} />
+    <rect x={180} y={-250} width={90} height={22} fill="#E2CBA2" {...FS} />
+    <path d="M190 -620 L225 -730 L260 -620 Z" fill="#2E8A50" {...FS} />
+    <rect x={-160} y={-60} width={320} height={100} fill="#F7EEDC" {...FS} />
+    <path d="M-150 -60 C-150 -250 150 -250 150 -60 Z" fill="#2E8A50" {...FS} />
+    <path d="M-60 -200 Q-110 -140 -110 -64" fill="none" stroke="#5CB57A" strokeWidth={12} strokeLinecap="round" />
+    <path d="M0 -205 L0 -270" stroke="#D9A43A" strokeWidth={7} />
+    <path d="M0 -310 a20 20 0 1 0 16 34 a16 16 0 1 1 -16 -34" fill="#D9A43A" />
+  </g>
+);
+const Palm: React.FC<{x: number; y: number; s?: number; c?: string}> = ({x, y, s = 1, c = '#5E7A3A'}) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <path d="M-10 0 Q-24 -200 6 -400 L20 -400 Q4 -200 12 0 Z" fill="#8A5A2B" {...FS} />
+    {[-150, -100, -40, 30, 90, 150].map((a, i) => (
+      <path key={i} transform={`translate(12 -400) rotate(${a})`} d="M0 0 Q60 -40 170 -10 Q70 -6 0 10 Z" fill={c} {...FS} />
+    ))}
+  </g>
+);
+const PotF: React.FC<{x: number; y: number; s?: number}> = ({x, y, s = 1}) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <path d="M-150 -20 L150 -20 L130 90 Q0 135 -130 90 Z" fill="url(#gCopper)" {...FS} />
+    <path d="M-160 -34 Q0 -60 160 -34 L160 -14 Q0 10 -160 -14 Z" fill="#8A4418" {...FS} />
+    <path d="M-150 -10 Q-205 -14 -192 30 Q-182 46 -140 30" fill="none" stroke="#8A4418" strokeWidth={13} strokeLinecap="round" />
+    <path d="M150 -10 Q205 -14 192 30 Q182 46 140 30" fill="none" stroke="#8A4418" strokeWidth={13} strokeLinecap="round" />
+    <path d="M-100 10 Q-70 70 -20 40" fill="none" stroke="#F2B07A" strokeWidth={10} strokeLinecap="round" />
+  </g>
+);
+const FireF: React.FC<{t: number; x: number; y: number; s?: number}> = ({t, x, y, s = 1}) => {
+  const f = (k: number) => 1 + Math.sin(t * 17 + k * 2.1) * 0.12 + Math.sin(t * 29 + k) * 0.06;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <Glow x={0} y={-60} r={240} />
+      {[-60, 0, 60].map((dx, i) => (
+        <g key={i} transform={`translate(${dx} 0) scale(1 ${f(i)})`}>
+          <path d="M-42 0 Q-36 -80 0 -140 Q36 -80 42 0 Z" fill="#EE7B2C" {...FS} />
+          <path d="M-20 0 Q-16 -46 0 -80 Q16 -46 20 0 Z" fill="#FFD45A" />
+        </g>
+      ))}
+    </g>
+  );
+};
+const JarF: React.FC<{x: number; y: number; c: string; h?: number}> = ({x, y, c, h = 120}) => (
+  <g>
+    <path d={`M${x - 40} ${y} L${x - 40} ${y - h + 20} Q${x - 40} ${y - h} ${x - 20} ${y - h} L${x + 20} ${y - h} Q${x + 40} ${y - h} ${x + 40} ${y - h + 20} L${x + 40} ${y} Z`} fill="#FBF3E2" {...FS} />
+    <rect x={x - 32} y={y - h * 0.7} width={64} height={h * 0.7 - 8} fill={c} />
+    <rect x={x - 28} y={y - h - 22} width={56} height={24} rx={4} fill="#8A5A2B" {...FS} />
+    <rect x={x - 30} y={y - h + 14} width={14} height={h * 0.5} rx={6} fill="#FFFFFF" opacity={0.5} />
+  </g>
+);
+const Stars: React.FC<{t: number}> = ({t}) => (
+  <g>
+    {Array.from({length: 26}, (_, i) => {
+      const tw = 0.5 + 0.5 * Math.sin(t * 3 + i * 1.7);
+      return <circle key={i} cx={-300 + random('stx' + i) * 1700} cy={120 + random('sty' + i) * 700} r={3 + (i % 3) * 2} fill="#FFF3C4" opacity={0.4 + tw * 0.6} />;
+    })}
+  </g>
+);
+const MoonF: React.FC<{x: number; y: number}> = ({x, y}) => (
+  <g>
+    <Glow x={x} y={y} r={260} o={0.6} />
+    <path d={`M${x - 10} ${y - 110} a110 110 0 1 0 90 180 a90 90 0 1 1 -90 -180 Z`} fill="#FFF1C2" {...FS} />
+  </g>
+);
+/** orange info tag that springs in (reference-style label) */
+const Tag: React.FC<{t: number; at: number; x: number; y: number; text: string; r?: number; size?: number; color?: string}> = ({t, at, x, y, text, r = -3, size = 64, color = '#E8792A'}) => {
+  if (t < at) return null;
+  const u = clamp01((t - at) / 0.4);
+  const k = backOut(u);
+  const wdt = text.length * size * 0.52 + 70;
+  return (
+    <g transform={`translate(${x + (1 - u) * 120} ${y}) rotate(${r}) scale(${k})`}>
+      <rect x={-wdt / 2} y={-size * 0.95} width={wdt} height={size * 1.7} rx={18} fill={color} stroke="#FFFFFF" strokeWidth={6} />
+      <rect x={-wdt / 2 + 8} y={size * 0.62} width={wdt - 16} height={12} rx={6} fill="rgba(0,0,0,.12)" />
+      <text y={size * 0.28} fontFamily={AR} fontSize={size} fill="#FFFFFF" textAnchor="middle">{text}</text>
+    </g>
+  );
+};
+/** speech bubble in world space */
+const Say: React.FC<{t: number; at: number; out?: number; x: number; y: number; text: string; tail?: number}> = ({t, at, out = 1e9, x, y, text, tail = 0}) => {
+  if (t < at || t >= out) return null;
+  const k = backOut(clamp01((t - at) / 0.35));
+  const wdt = text.length * 38 + 90;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${k})`}>
+      <path d={`M${tail - 24} 52 L${tail} 110 L${tail + 30} 52 Z`} fill="#FFFFFF" {...FS} />
+      <rect x={-wdt / 2} y={-60} width={wdt} height={118} rx={40} fill="#FFFFFF" {...FS} />
+      <path d={`M${tail - 22} 54 L${tail + 28} 54`} stroke="#FFFFFF" strokeWidth={8} />
+      <text y={20} fontFamily={AR} fontSize={58} fill={C.red} textAnchor="middle">{text}</text>
+    </g>
+  );
+};
+/** big slanted brand card that sweeps across the cut (the reference's «الخطوة» badge) */
+const Swoop: React.FC<{t: number; at: number; text: string}> = ({t, at, text}) => {
+  const u = (t - (at - 0.45)) / 0.9;
+  if (u <= 0 || u >= 1) return null;
+  const x = 1800 - io(u) * 3600;
+  return (
+    <g transform={`translate(${540 + x} 960) rotate(-12)`}>
+      <rect x={-900} y={-1700} width={1800} height={3400} fill="#E8792A" />
+      <rect x={-930} y={-1700} width={40} height={3400} fill={cfg.gold} />
+      <rect x={890} y={-1700} width={40} height={3400} fill={cfg.gold} />
+      <text y={60} fontFamily={AR} fontSize={170} fill="#FFFFFF" textAnchor="middle">{text}</text>
+    </g>
+  );
+};
+
+const NIGHT = () => [gStart(5), gStart(8)] as const;
+const isNight = (t: number) => t >= NIGHT()[0] && t < NIGHT()[1];
+
+const FlatScenes: React.FC<{t: number}> = ({t}) => {
+  const frame = Math.round(t * FPS);
+  const w = wordAt;
+  const g = (i: number) => gStart(i);
+  const inG = (a: number, b: number) => t >= g(a) && t < g(b);
+  const lin = (a: number, d: number) => clamp01((t - a) / d);
+  const stir = (a: number, b: number): Key[] => {
+    const ks: Key[] = [];
+    for (let s = a; s < b; s += 0.4) ks.push([s, {ra: ks.length % 2 ? 28 : 42, re: ks.length % 2 ? 14 : 0, look: 0.9, head: ks.length % 2 ? 3 : -2}]);
+    return ks;
+  };
+  const HOLD: Pose = {la: -24, le: 34, ra: -24, re: 34};
+  const held = () => <PotF x={0} y={-330} s={0.55} />;
+  const F = 1560; // floor line
+  const seamX = (a: number, b: number) => {
+    const sd = seam(t, a, b);
+    return sd.transform;
+  };
+  let cam: Cam[] = [[0, 1, 540, 1000]];
+  let body: React.ReactNode = null;
+  if (inG(0, 2)) {
+    cam = [[0, 1.12, 540, 1060], [g(2), 1.32, 600, 1120]];
+    body = (
+      <g>
+        <rect x={-500} y={-200} width={2100} height={F + 200} fill="url(#gDusk)" />
+        <Glow x={760} y={700} r={420} o={0.7} />
+        <Palm x={980} y={1000} s={0.9} />
+        <HouseF x={-260} y={640} w={640} h={F - 640}>
+          <RawshanF x={-120} y={780} w={300} h={330} lit={t >= w(2, 1)} />
+          <DoorF x={150} y={F - 330} w={190} h={330} />
+        </HouseF>
+        <HouseF x={640} y={860} w={560} h={F - 860} tone="url(#gPlaster2)">
+          <RawshanF x={720} y={980} w={260} h={270} lit={t >= w(2, 3)} />
+          <DoorF x={1000} y={F - 300} w={170} h={300} />
+        </HouseF>
+        <LanternF x={520} y={1150} s={1} />
+        <rect x={-500} y={F} width={2100} height={600} fill="url(#gFloor)" />
+        {Array.from({length: 14}, (_, i) => <ellipse key={i} cx={-200 + i * 120 + (i % 2) * 40} cy={F + 60 + (i % 3) * 70} rx={46} ry={16} fill="rgba(255,220,170,.18)" />)}
+        <Tag t={t} at={w(3, 0)} x={540} y={1300} text="المدينة المنورة" size={76} />
+      </g>
+    );
+  } else if (inG(2, 3)) {
+    cam = [[g(2), 1.25, 540, 1250], [w(5, 1), 1.05, 540, 1100], [g(3), 1.0, 540, 1060]];
+    const rise = t >= w(5, 1) ? backOut(clamp01((t - w(5, 1)) / 0.6)) : 0;
+    body = (
+      <g>
+        <rect x={-500} y={-200} width={2100} height={F + 200} fill="url(#gDusk)" />
+        <Glow x={540} y={900} r={520} o={0.5} />
+        {rise > 0 && <g transform={`translate(0 ${(1 - rise) * 420})`}><DomeF x={540} y={1300} s={1.05} /></g>}
+        <Palm x={180} y={1260} s={0.8} />
+        <HouseF x={-300} y={980} w={560} h={F - 980}>
+          <RawshanF x={-150} y={1080} w={260} h={260} lit />
+        </HouseF>
+        <HouseF x={820} y={1000} w={600} h={F - 1000} tone="url(#gPlaster2)">
+          <RawshanF x={880} y={1100} w={240} h={250} lit={t >= w(4, 2)} />
+        </HouseF>
+        <HouseF x={260} y={1300} w={560} h={F - 1300} tone="url(#gPlaster2)" />
+        <rect x={-500} y={F} width={2100} height={600} fill="url(#gFloor)" />
+        <Tag t={t} at={w(5, 1)} x={540} y={1440} text="الحرم النبوي" size={64} color="#2E8A50" />
+      </g>
+    );
+  } else if (inG(3, 5)) {
+    cam = [
+      [g(3), 1.0, 540, 1080], [w(6, 1), 1.0, 540, 1080], [w(7, 0), 1.38, 470, 1130], [w(8, 0) - 0.1, 1.38, 520, 1130],
+      [w(8, 0) + 0.4, 1.04, 600, 1110], [w(9, 0), 1.04, 600, 1110], [w(9, 2), 1.3, 560, 1090], [g(5), 1.36, 560, 1090],
+    ];
+    const pour = t >= w(8, 3) && t < w(9, 0);
+    body = (
+      <g>
+        <rect x={-500} y={-200} width={2100} height={F + 200} fill="url(#gWall)" />
+        <rect x={-500} y={1180} width={2100} height={F - 1180} fill="url(#gWood)" {...FS} />
+        <rect x={-500} y={F} width={2100} height={700} fill="url(#gFloor)" />
+        {Array.from({length: 18}, (_, i) => <path key={i} d={`M${-480 + i * 120} 1180 L${-480 + i * 120} ${F}`} stroke="#7A4426" strokeWidth={4} opacity={0.5} />)}
+        <rect x={-500} y={-200} width={2100} height={380} fill="#C98450" {...FS} />
+        {[-300, 0, 300, 600, 900, 1200].map((x) => <rect key={x} x={x} y={150} width={60} height={60} fill="#8A5A2B" {...FS} />)}
+        <RawshanF x={760} y={640} w={300} h={340} lit />
+        <path d="M780 990 L1040 990 L1200 1560 L600 1560 Z" fill="#FFE7A8" opacity={0.25} />
+        <Pendant x={260} y={560} />
+        <Pendant x={560} y={480} />
+        <rect x={-120} y={960} width={430} height={22} fill="#8A5A2B" {...FS} />
+        {[-60, 30, 120, 210].map((x, i) => <JarF key={x} x={x} y={960} c={SPICE[i]} h={100 + (i % 2) * 26} />)}
+        {/* clay stove (kanoun) */}
+        <path d="M520 1560 L540 1450 L760 1450 L780 1560 Z" fill="#B0703E" {...FS} />
+        <path d="M600 1560 Q650 1490 700 1560 Z" fill="#3A1C0C" />
+        {t >= w(7, 1) && <FireF t={t} x={650} y={1462} s={0.6} />}
+        {t >= w(7, 1) && <g transform={`translate(650 ${1400 - (1 - backOut(lin(w(7, 1), 0.4))) * 60})`}><PotF x={0} y={0} s={0.82} /></g>}
+        {pour &&
+          Array.from({length: 12}, (_, i) => {
+            const f = ((t - w(8, 3)) * 1.4 + random('zs' + i)) % 1;
+            return <circle key={i} cx={760 - f * 50 + random('zx' + i) * 30} cy={1130 + f * 250} r={6 + (i % 3) * 3} fill={SPICE[(i + 1) % 6]} />;
+          })}
+        <Character
+          kind="salma" t={t} frame={frame} at={w(6, 1)} x={380} y={F}
+          keys={[
+            [0, {la: 6, ra: 10, look: 0.3}],
+            [w(7, 0), {ra: 30, re: 10, look: 0.9, head: 4}],
+            ...stir(w(7, 1), w(8, 0)),
+            [w(8, 0), {ra: 32, re: 6, look: 1, head: 6}],
+            ...stir(w(8, 3), w(9, 0)),
+            [w(9, 0), {ra: 30, re: 8, look: 1, head: 8, la: 8}],
+            [w(9, 2), {la: 34, le: -128, look: 1, head: 6}],
+            [w(9, 3) + 0.5, {la: 30, le: 20, look: 0.8, head: 2}],
+          ]}
+          talk={[[w(9, 0), g(5) - 0.15]]}
+          holdR={<Ladle />}
+        />
+        <Character
+          kind="zubaida" t={t} frame={frame} at={w(8, 0)} x={930} y={F}
+          keys={[
+            [0, {la: 6, ra: 6, look: -0.6}],
+            [w(8, 2), {la: 40, le: 40, look: -1, head: -4}],
+            [w(8, 3), {la: 58, le: 48, look: -1, head: -8}],
+            [w(9, 0), {la: 10, le: 10, look: -1, head: -3}],
+            [w(9, 1), {head: 6, look: -1}],
+            [w(9, 1) + 0.35, {head: -6}],
+            [w(9, 2), {head: 4}],
+          ]}
+          holdL={<SpiceJar c={SPICE[1]} />}
+        />
+        <Tag t={t} at={w(9, 2)} x={640} y={880} text="سرّ الخلطة" size={70} />
+        <Sparkles t={t} at={w(9, 3)} n={6} x0={420} x1={860} y0={760} y1={1050} />
+      </g>
+    );
+  } else if (inG(5, 6)) {
+    const lx = interpolate(lin(w(11, 3), g(6) - w(11, 3) + 0.4), [0, 1], [540, 880]);
+    cam = [[g(5), 1.0, 540, 1060], [w(11, 1), 1.18, 560, 1130], [g(6), 1.22, lx, 1130]];
+    body = (
+      <g>
+        <rect x={-500} y={-200} width={2100} height={F + 200} fill="url(#gNight)" />
+        <Stars t={t} />
+        <MoonF x={820} y={620} />
+        <HouseF x={-300} y={1020} w={1700} h={F - 1020} tone="url(#gPlasterN)">
+          <RawshanF x={40} y={1110} w={240} h={220} lit />
+          <RawshanF x={800} y={1110} w={240} h={220} lit />
+          <DoorF x={450} y={F - 310} w={180} h={310} open={t >= w(11, 1) - 0.3 ? clamp01((t - (w(11, 1) - 0.3)) / 0.3) : 0} />
+        </HouseF>
+        <LanternF x={360} y={1220} s={0.9} />
+        <LanternF x={1180} y={1220} s={0.9} />
+        <rect x={-500} y={F} width={2100} height={600} fill="#3E2C4E" />
+        <Character kind="luay" t={t} frame={frame} at={w(11, 1)} y={F} x={lx} walk={t >= w(11, 3)} keys={[[0, {...HOLD, look: 0.2}], [w(11, 3), {...HOLD, look: 1, head: 3}]]} front={held()} />
+      </g>
+    );
+  } else if (inG(6, 7)) {
+    cam = [[g(6), 1.22, 470, 1130], [w(12, 1), 1.3, 520, 1150], [g(7), 1.4, 520, 1120]];
+    body = (
+      <g>
+        <rect x={-500} y={-200} width={2100} height={F + 200} fill="url(#gShop)" />
+        <rect x={-500} y={F} width={2100} height={700} fill="url(#gFloor)" />
+        <Pendant x={700} y={430} />
+        {[880, 1110].map((y, r) => (
+          <g key={y}>
+            <rect x={-200} y={y} width={1500} height={22} fill="#4A2A12" {...FS} />
+            {Array.from({length: 11}, (_, i) => <JarF key={i} x={-130 + i * 130} y={y} c={SPICE[(i + r * 2) % 6]} h={120 + ((i + r) % 2) * 24} />)}
+          </g>
+        ))}
+        {Array.from({length: 14}, (_, i) => (
+          <path key={i} d={`M${-300 + i * 130} 300 L${-170 + i * 130} 300 L${-170 + i * 130} 400 Q${-235 + i * 130} 440 ${-300 + i * 130} 400 Z`} fill={i % 2 ? '#F6EBD6' : '#2E8A50'} {...FS} />
+        ))}
+        <Character
+          kind="luay" t={t} frame={frame} at={-1} x={290} y={F}
+          keys={[[0, {...HOLD, look: 0.6}], [w(12, 1) - 0.3, {la: 10, le: 10, ra: 62, re: -6, look: 1, head: 6, lean: 4}], [w(13, 1), {la: 8, ra: 20, re: 30, look: 0, head: 0, lean: 0}]]}
+          front={t < w(12, 1) ? held() : undefined}
+          talk={[[w(13, 0), g(7) - 0.1]]}
+        />
+        <rect x={400} y={1300} width={1100} height={260} fill="url(#gWood)" {...FS} />
+        <rect x={380} y={1280} width={1140} height={30} fill="#5A3418" {...FS} />
+        {t >= w(12, 1) && <g transform={`translate(700 ${1240 - (1 - backOut(lin(w(12, 1), 0.35))) * 50})`}><PotF x={0} y={0} s={0.66} /></g>}
+        <Tag t={t} at={w(13, 1)} x={540} y={1440} text="سحاب طابة للعطارة" size={50} color="#2E8A50" r={0} />
+      </g>
+    );
+  } else if (inG(7, 8)) {
+    const lx = interpolate(io(lin(g(7), 2.9)), [0, 1], [120, 520]);
+    cam = [[g(7), 1.15, 260, 1120], [g(7) + 2.9, 1.15, 540, 1120], [w(15, 3), 1.1, 700, 1110], [g(8), 1.12, 720, 1110]];
+    body = (
+      <g>
+        <rect x={-500} y={-200} width={2100} height={F + 200} fill="url(#gNight)" />
+        <Stars t={t} />
+        <HouseF x={-300} y={880} w={1700} h={F - 880} tone="url(#gPlasterN)">
+          {[0, 1, 2, 3].map((i) => <RawshanF key={i} x={-160 + i * 380} y={980} w={240} h={220} lit={t >= w(15, 2) + i * 0.25} />)}
+          <DoorF x={120} y={F - 310} w={180} h={310} />
+          <DoorF x={820} y={F - 310} w={180} h={310} open={t >= w(15, 3) - 0.3 ? clamp01((t - (w(15, 3) - 0.3)) / 0.3) : 0} />
+        </HouseF>
+        <rect x={-500} y={F} width={2100} height={600} fill="#3E2C4E" />
+        <Character kind="boy" t={t} frame={frame} at={w(15, 3)} x={870} y={F} keys={[[0, {closed: true, head: -10, la: 20, ra: 20}], [w(15, 5) + 0.1, {closed: false, look: -1, head: -4, la: 70, le: 60}]]} />
+        <Character kind="girl" t={t} frame={frame} at={w(15, 4)} x={1010} y={F} keys={[[0, {closed: true, head: 10}], [w(15, 5) + 0.3, {closed: false, look: -1, head: 4}]]} />
+        <Character kind="luay" t={t} frame={frame} at={-1} y={F} x={lx} walk={t < g(7) + 2.9} keys={[[0, {...HOLD, look: 1, head: 3}], [g(7) + 2.9, {...HOLD, look: 1, head: 6}]]} front={held()} />
+        <Tag t={t} at={w(15, 3)} x={880} y={900} text="ريحة الشربة" size={60} />
+      </g>
+    );
+  } else if (inG(8, 10)) {
+    cam = [
+      [g(8), 1.0, 560, 1080], [w(17, 0) - 0.4, 1.0, 560, 1080], [w(17, 0), 1.45, 640, 1250], [w(17, 4) + 0.2, 1.45, 640, 1250],
+      [w(18, 0), 1.45, 790, 1260], [w(19, 0) - 0.1, 1.45, 790, 1260], [w(19, 0) + 0.3, 1.25, 400, 1080], [g(10), 1.32, 380, 1070],
+    ];
+    body = (
+      <g>
+        <rect x={-500} y={-200} width={2100} height={F + 200} fill="url(#gDusk)" />
+        <HouseF x={-300} y={760} w={980} h={F - 760}>
+          <RawshanF x={-150} y={860} w={280} h={260} lit />
+          <DoorF x={420} y={F - 320} w={190} h={320} open={1} />
+        </HouseF>
+        <LanternF x={700} y={1100} s={0.9} />
+        <Palm x={1180} y={1300} s={0.8} />
+        <rect x={-500} y={F} width={2100} height={600} fill="url(#gFloor)" />
+        <Character
+          kind="salma" t={t} frame={frame} at={-1} x={300} y={F}
+          keys={[
+            [0, {la: 8, ra: 14, look: 0.6}],
+            [w(16, 3), {ra: 40, re: 70, look: 1, head: 4}],
+            [w(17, 4), {ra: 40, re: 70, look: 1, head: 8}],
+            [w(18, 1), {la: -14, le: 146, look: 0.6, head: -6}],
+            [w(19, 2), {la: -14, le: 146, closed: true, head: 6}],
+          ]}
+          holdR={<Ladle />}
+        />
+        {(
+          [
+            ['boy', 640, w(16, 1), 0],
+            ['girl', 800, w(16, 2), 1],
+            ['girl2', 960, w(16, 3), 2],
+          ] as const
+        ).map(([kind, x, at, i]) => (
+          <Character
+            key={kind} kind={kind} t={t} frame={frame} at={at} y={F}
+            x={x + 300 * (1 - io(lin(at, 1)))} walk={t < at + 1}
+            keys={[
+              [0, {look: -1, la: 6, ra: 6}],
+              [w(16, 4) + i * 0.12, i === 0 ? {look: -1, la: 150, le: 40, head: -4} : {look: -1, ra: 40, re: 60, head: 4}],
+              [w(17, 4) + 0.3, {look: -1, la: 20, ra: 20, head: i === 1 ? -4 : 0}],
+              [w(18, 0), i === 1 ? {look: -1, la: 130, le: 70, head: -6} : {look: -1, head: 3}],
+              [w(19, 2) + 0.3, {look: -1, la: 10, ra: 10, head: 0}],
+            ]}
+            talk={i === 0 ? [[w(17, 0) - 0.05, w(17, 4) + 0.35]] : i === 1 ? [[w(18, 0) - 0.05, w(19, 2) + 0.4]] : []}
+          />
+        ))}
+        <Say t={t} at={w(17, 0)} out={w(18, 0)} x={660} y={1030} text="إيش الحكاية؟" tail={-20} />
+        <Say t={t} at={w(18, 0)} out={w(19, 0)} x={780} y={1040} text="وإيش سرّ طعمها؟" tail={10} />
+      </g>
+    );
+  } else if (inG(10, 11)) {
+    cam = [[g(10), 1.3, 500, 1120], [g(11), 1.46, 520, 1110]];
+    body = (
+      <g>
+        <rect x={-500} y={-200} width={2100} height={F + 200} fill="url(#gWall)" />
+        <Pendant x={760} y={560} />
+        <RawshanF x={-200} y={700} w={300} h={320} lit />
+        <rect x={-500} y={1300} width={2100} height={300} fill="url(#gWood)" {...FS} />
+        <rect x={-500} y={1280} width={2100} height={30} fill="#5A3418" {...FS} />
+        <Character
+          kind="salma" t={t} frame={frame} at={-1} x={330} y={F} s={1.04}
+          keys={[
+            [0, {la: 32, le: -130, look: 0.2, head: -4}],
+            [w(20, 1), {la: 10, ra: 70, re: 30, look: 1, head: 6}],
+            [w(21, 1), {la: 10, ra: 78, re: 36, look: 0, head: 8, closed: true}],
+            [w(21, 1) + 0.45, {la: 10, ra: 78, re: 36, look: 0, head: 4, closed: false}],
+          ]}
+          talk={[[w(20, 0) - 0.05, g(11) - 0.15]]}
+          holdR={<SpiceJar c={SPICE[0]} />}
+        />
+        <rect x={-500} y={1420} width={2100} height={800} fill="url(#gWood)" {...FS} />
+        {[[560, 0], [880, 2], [1010, 3]].map(([x, i]) => <path key={x} d={`M${x - 90} 1430 Q${x} ${1340 - (i % 2) * 30} ${x + 90} 1430 Z`} fill={SPICE[i]} {...FS} />)}
+        <path d="M600 1180 L840 1180 Q836 1420 720 1426 Q604 1420 600 1180 Z" fill="url(#gGold)" {...FS} />
+        <rect x={586} y={1166} width={268} height={26} rx={8} fill="#B48A3A" {...FS} />
+        <path d="M760 1190 L900 1000 L928 1018 L790 1206 Z" fill="#9B7230" {...FS} />
+        {t >= w(21, 0) &&
+          Array.from({length: 12}, (_, i) => {
+            const f = ((t - w(21, 0)) * 1.6 + random('sp' + i)) % 1;
+            return <circle key={i} cx={640 + random('sx' + i) * 120} cy={1080 + f * 120} r={8 + (i % 3) * 4} fill={SPICE[i % 6]} />;
+          })}
+        <Tag t={t} at={w(21, 1)} x={720} y={900} text="الخلطة" size={80} />
+        <Sparkles t={t} at={w(21, 1)} n={8} x0={420} x1={980} y0={780} y1={1200} />
+      </g>
+    );
+  }
+  return (
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: 'absolute', inset: 0}}>
+      <FlatDefs />
+      <PaperDefs />
+      <g transform={camAt(cam, t)}>
+        <g transform={seamX(...((): [number, number] => {
+          const S = [0, g(2), g(3), g(5), g(6), g(7), g(8), g(10), g(11)];
+          let i = 0;
+          while (i < S.length - 1 && t >= S[i + 1]) i++;
+          return [S[i], S[i + 1] ?? 99];
+        })())}>{body}</g>
+      </g>
+      <rect width={W} height={H} fill="url(#gVig)" />
+      <rect width={W} height={760} fill={isNight(t) ? 'url(#scrimN)' : 'url(#scrimD)'} />
+      <Swoop t={t} at={g(5)} text="بعد التراويح" />
+      <Swoop t={t} at={g(10)} text="والسرّ…" />
+    </svg>
+  );
+};
+
 /* ───────── «بهارات الشربة من سحاب طابة»: the pouch lands, the logo stamps on ───────── */
 const BrandScene: React.FC<{t: number}> = ({t}) => {
   const A = BRAND_AT();
@@ -726,17 +1252,11 @@ const Story: React.FC = () => {
   return (
     <AbsoluteFill>
       <Paper color={paperAt(t)} />
-      <Chrome />
-      {!brand && !end && <DrawScenes t={t} />}
-      {t >= gStart(8) && t < gStart(10) - 0.2 && (
-        <>
-          <QBubble t={t} at={wordAt(17, 0)} out={wordAt(18, 0)} x={640} y={990} r={-4} text="إيش الحكاية؟" />
-          <QBubble t={t} at={wordAt(18, 0)} x={770} y={990} r={4} text="وإيش سرّ طعمها؟" />
-        </>
-      )}
+      <Chrome light={isNight(t)} />
+      {!brand && !end && <FlatScenes t={t} />}
       {brand && <BrandScene t={t} />}
       {end && <EndCard t={t} />}
-      <Captions t={t} light={end} />
+      <Captions t={t} light={end || isNight(t)} />
     </AbsoluteFill>
   );
 };

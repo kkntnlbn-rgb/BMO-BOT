@@ -55,7 +55,8 @@ const LOOK: Record<Kind, {skin: string; dress: string; trim: string; scale: numb
   girl2: {skin: '#E4AE83', dress: '#CFE0C6', trim: '#C9962E', scale: 0.62, head: 1.22},
 };
 
-const S = {stroke: INK, strokeWidth: 5, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const};
+const LINE = '#3B2416';
+const S = {stroke: LINE, strokeWidth: 4, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const};
 
 /** a two-segment arm hanging from (0,0): wide Hijazi sleeve + hand */
 const Arm: React.FC<{a: number; e: number; side: 1 | -1; skin: string; dress: string; trim: string; hold?: React.ReactNode}> = ({a, e, side, skin, dress, trim, hold}) => (
@@ -100,6 +101,7 @@ const Face: React.FC<{kind: Kind; skin: string; open: number; blink: boolean; lo
   return (
     <g>
       <ellipse cx={0} cy={0} rx={70} ry={78} fill={skin} {...S} />
+      <path d="M30 -70 Q70 -40 68 10 Q60 60 20 76 Q52 30 30 -70 Z" fill="rgba(150,70,40,.12)" />
       <g transform="translate(0 -6)">
         {eye(-27)}
         {eye(27)}
@@ -189,6 +191,7 @@ const Body: React.FC<{kind: Kind; dress: string; trim: string}> = ({kind, dress,
   return (
     <g>
       <path d="M-92 -548 Q-108 -300 -126 -34 Q0 -14 126 -34 Q108 -300 92 -548 Q0 -580 -92 -548 Z" fill={dress} {...S} />
+      <path d="M40 -560 Q92 -556 92 -548 Q108 -300 126 -34 Q90 -24 60 -22 Q76 -300 40 -560 Z" fill="rgba(120,80,40,.12)" />
       {man ? (
         <>
           <path d="M0 -556 L0 -330" stroke="#CFC7B8" strokeWidth={4} />
@@ -232,26 +235,36 @@ export const Character: React.FC<{
   holdR?: React.ReactNode;
   front?: React.ReactNode; // drawn over the body, under the arms (e.g. a pot held to the chest)
   out?: number; // exit time
-}> = ({kind, t, frame, at, x, y, s = 1, flip, keys = [[0, {}]], talk = [], walk, holdL, holdR, front, out = 1e9}) => {
-  const tq = q(t);
+  paper?: boolean; // old paper cut-out look + 12fps
+}> = ({kind, t, frame, at, x, y, s = 1, flip, keys = [[0, {}]], talk = [], walk, holdL, holdR, front, out = 1e9, paper = false}) => {
+  const Q = paper ? q : (v: number) => v;
+  const tq = Q(t);
   if (tq < at || tq >= out) return null;
   const L = LOOK[kind];
   const P = poseAt(keys, tq);
-  // paper fold-up entrance (flat → overshoot → settle)
-  const steps = [0.08, 0.45, 0.85, 1.08, 0.97, 1];
-  const i = Math.floor((tq - at) * 12);
-  const sy = i < steps.length ? steps[i] : 1;
-  const rot = (i < steps.length ? [-7, -5, -3, 2, -1, 0][i] : 0) + (P.lean ?? 0);
-  // walk cycle on 2 steps per beat
-  const ph = walk ? Math.floor(tq * 6) % 2 : 0;
-  const bob = walk ? (ph ? -12 : 0) : 0;
-  const swing = walk ? (ph ? 10 : -10) : 0;
+  // entrance: paper fold-up (paper) or a springy stretch up from the feet (flat cartoon)
+  let sy = 1;
+  let rot = P.lean ?? 0;
+  if (paper) {
+    const steps = [0.08, 0.45, 0.85, 1.08, 0.97, 1];
+    const i = Math.floor((tq - at) * 12);
+    sy = i < steps.length ? steps[i] : 1;
+    rot += i < steps.length ? [-7, -5, -3, 2, -1, 0][i] : 0;
+  } else {
+    const u = Math.min(1, (tq - at) / 0.4);
+    const c = 1.7;
+    sy = u >= 1 ? 1 : 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
+  }
+  const ph = walk ? (paper ? Math.floor(tq * 6) % 2 : Math.sin(tq * Math.PI * 4) > 0 ? 1 : 0) : 0;
+  const wv = Math.sin(tq * Math.PI * 4);
+  const bob = walk ? (paper ? (ph ? -12 : 0) : -Math.abs(wv) * 12) : 0;
+  const swing = walk ? (paper ? (ph ? 10 : -10) : wv * 12) : 0;
   // voice → mouth
   const talking = talk.some(([a, b]) => tq >= a && tq < b);
-  const open = talking ? VO_ENV[Math.min(VO_ENV.length - 1, Math.round(q(frame / 30) * 30))] ?? 0 : 0;
+  const open = talking ? VO_ENV[Math.min(VO_ENV.length - 1, paper ? Math.round(q(frame / 30) * 30) : frame)] ?? 0 : 0;
   // blinks every ~2.6–3.6s, 2 frames at 12fps
   const per = 2.6 + random('bl' + kind) * 1;
-  const blink = P.closed || (tq + random('bo' + kind) * 3) % per < 1 / 6;
+  const blink = P.closed || (tq + random('bo' + kind) * 3) % per < (paper ? 1 / 6 : 0.12);
   const k = L.scale * s;
   const id = 'cut-' + kind;
   return (
@@ -271,7 +284,7 @@ export const Character: React.FC<{
         </filter>
       </defs>
       <ellipse cx={0} cy={0} rx={130} ry={18} fill="rgba(58,35,16,.22)" />
-      <g filter={`url(#${id})`} transform={`translate(0 ${bob})`}>
+      <g filter={paper ? `url(#${id})` : undefined} transform={`translate(0 ${bob})`}>
         {/* feet */}
         <ellipse cx={-42} cy={-12 - (walk && ph ? 14 : 0)} rx={34} ry={16} fill="#6B4426" {...S} />
         <ellipse cx={42} cy={-12 - (walk && !ph ? 14 : 0)} rx={34} ry={16} fill="#6B4426" {...S} />
