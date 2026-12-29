@@ -1196,17 +1196,27 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
   }
   return {cam, body};
   };
-  // scene index + directional push transitions (up / left / down / right …)
+  // scene index + connected transitions: pushes follow the action (camera rises, follows the walk), zooms go through a shared object
   const B = [0, g(2), g(3), g(5), g(6), g(7), g(8), g(10), g(11)];
-  const DIRS: [number, number][] = [[0, -1], [-1, 0], [0, 1], [1, 0], [0, -1], [-1, 0], [0, 1]];
+  type Tr = {k: 'push'; d: [number, number]} | {k: 'zoom'; a: [number, number]; b: [number, number]};
+  const TR: Tr[] = [
+    {k: 'push', d: [0, 1]}, // alley → rooftops: the camera rises to the dome
+    {k: 'zoom', a: [940, 1225], b: [910, 810]}, // through the lit rawshan into the kitchen
+    {k: 'push', d: [0, 1]}, // kitchen lamp rises into the night moon
+    {k: 'push', d: [-1, 0]}, // follow Luay walking right into his shop
+    {k: 'push', d: [-1, 0]}, // …and on out into the alley
+    {k: 'push', d: [1, 0]}, // pan back left to Salma's door as the kids walk over
+    {k: 'zoom', a: [300, 910], b: [330, 884]}, // push in on Salma for the secret
+  ];
   let si = 0;
   while (si < B.length - 2 && t >= B[si + 1]) si++;
-  const HALF = 0.32;
-  const layer = (i: number, dx: number, dy: number, blur: string | null) => {
+  const HALF = 0.5;
+  const sine = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2;
+  const layer = (i: number, tf: string, blur: string | null, op = 1, clip = true) => {
     const {cam, body} = build(i);
     return (
-      <g key={i} transform={`translate(${dx} ${dy})`}>
-        <g clipPath="url(#frameClip)" filter={blur ? `url(#mb${i})` : undefined}>
+      <g key={i} transform={tf} opacity={op}>
+        <g clipPath={clip ? 'url(#frameClip)' : undefined} filter={blur ? `url(#mb${i})` : undefined}>
           {blur && (
             <defs>
               <filter id={`mb${i}`} x="-5%" y="-5%" width="110%" height="110%">
@@ -1214,11 +1224,15 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
               </filter>
             </defs>
           )}
-          <rect width={W} height={H} fill="#3A1C0C" />
+          {clip && <rect width={W} height={H} fill="#3A1C0C" />}
           <g transform={camAt(cam, t)}>{body}</g>
         </g>
       </g>
     );
+  };
+  const toScreen = (i: number, p: [number, number]) => {
+    const c = camVals(build(i).cam, t);
+    return [540 + c.s * (p[0] - c.x), 1000 + c.s * (p[1] - c.y)];
   };
   let scene: React.ReactNode;
   const next = si + 1 < B.length - 1 && t > B[si + 1] - HALF ? si + 1 : -1;
@@ -1227,18 +1241,39 @@ const FlatScenes: React.FC<{t: number}> = ({t}) => {
     const from = next >= 0 ? si : prev;
     const to = from + 1;
     const c = B[to];
-    const u = io(clamp01((t - (c - HALF)) / (2 * HALF)));
-    const [mx, my] = DIRS[from];
-    const D = mx ? W : H;
-    const b = Math.sin(Math.PI * u) * 16;
-    const bl = `${mx ? b : 0.01} ${my ? b : 0.01}`;
-    scene = (
-      <>
-        {layer(from, mx * u * D, my * u * D, b > 0.5 ? bl : null)}
-        {layer(to, -mx * (1 - u) * D, -my * (1 - u) * D, b > 0.5 ? bl : null)}
-      </>
-    );
-  } else scene = layer(si, 0, 0, null);
+    const raw = clamp01((t - (c - HALF)) / (2 * HALF));
+    const u = sine(raw);
+    const tr = TR[from];
+    const pk = Math.sin(Math.PI * raw);
+    if (tr.k === 'push') {
+      const [mx, my] = tr.d;
+      const D = mx ? W : H;
+      const b = pk * 9;
+      const bl = b > 0.6 ? `${mx ? b : 0.01} ${my ? b : 0.01}` : null;
+      scene = (
+        <>
+          {layer(from, `translate(${mx * u * D} ${my * u * D})`, bl)}
+          {layer(to, `translate(${-mx * (1 - u) * D} ${-my * (1 - u) * D})`, bl)}
+        </>
+      );
+    } else {
+      // zoom-through: grow into the shared object, the next scene grows out of the same spot
+      const [ax, ay] = toScreen(from, tr.a);
+      const [bx, by] = toScreen(to, tr.b);
+      const so = 1 + Math.pow(u, 2) * 2.6;
+      const sn = 0.82 + 0.18 * u;
+      const ox = ax + (540 - ax) * u, oy = ay + (960 - ay) * u; // the old focus slides to centre while growing
+      const nx = bx, ny = by;
+      const b = pk * 6;
+      const bl = b > 0.6 ? `${b}` : null;
+      scene = (
+        <>
+          {layer(from, `translate(${ox} ${oy}) scale(${so}) translate(${-ax} ${-ay})`, bl, 1, false)}
+          {layer(to, `translate(${nx} ${ny}) scale(${sn}) translate(${-nx} ${-ny})`, bl, clamp01((raw - 0.3) / 0.35), false)}
+        </>
+      );
+    }
+  } else scene = layer(si, '', null);
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: 'absolute', inset: 0}}>
       <FlatDefs />
