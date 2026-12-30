@@ -56,7 +56,7 @@ const LINES: Word[][] = [
   L('أو@23.52 أظرف@23.82 دريب@24.14 جاهزة.@24.44'),
   L('والحين@25.03 خصم@25.63 يوصل@26.01 لـ٣٠٪@26.37'),
   L('تلقائي،@27.57 بدون@28.51 كود!@28.85'),
-  L('نوصّل@29.39 لكل@29.93 مدن@30.29 المملكة@30.57'),
+  L('نوصل@29.39 لكل@29.93 مدن@30.29 المملكة@30.57'),
   L('والتوصيل@31.31 مجاني@31.85 لأهل@32.39 مكة@32.69'),
   L('ومجاني@33.23 للكل@33.97 | إذا@34.57 طلبك@34.91 ١٣٩@35.35 ريال@36.41 وفوق@36.71'),
   L('ومع@37.15 كل@37.59 طلب…@37.69'),
@@ -131,23 +131,20 @@ const Card: React.FC<{children: React.ReactNode}> = ({children}) => (
 );
 type Shot = {a: number; b: number; src: string; pos?: string; video?: boolean; bw?: boolean; from?: number; zoom?: number};
 const SHOTS: Shot[] = [
-  {a: T(1, 0) - 0.04, b: BRAND[0], src: 'react1', video: true, bw: true, from: 0.4}, // من وين؟ — the thinking reaction
-  {a: BRAND[1], b: gStart(2), src: 'lineup', pos: '50% 60%', zoom: 1.12},
+  {a: 0, b: BRAND[0], src: 'react1', video: true, bw: true, from: 0.2}, // من وين؟ — the thinking reaction
+  {a: BRAND[1], b: gStart(2), src: 'lineup', pos: '50% 60%'},
   {a: gStart(2), b: gStart(3), src: 'colombia', pos: '50% 86%'},
   {a: gStart(3), b: gStart(4), src: 'hambela', pos: '50% 86%'},
   {a: gStart(4), b: gStart(5), src: 'guji', pos: '50% 86%'},
   {a: gStart(5), b: gStart(6), src: 'yemen', pos: '50% 86%'},
   {a: gStart(6), b: gStart(7), src: 'brazil', pos: '50% 86%'},
   {a: gStart(7), b: T(15, 0) - 0.05, src: 'bag', pos: '50% 55%'},
-  {a: T(15, 0) - 0.05, b: T(15, 2) - 0.05, src: 'sachets', pos: '50% 50%'},
-  {a: T(15, 2) - 0.05, b: gStart(8), src: 'dripboxes', pos: '50% 45%'},
+  {a: T(15, 0) - 0.05, b: gStart(8), src: 'dripboxes', pos: '50% 45%'},
   {a: gStart(8), b: T(16, 3) - 0.08, src: 'react2', video: true, from: 0.2}, // خصم — the wide-eyed reaction
   {a: gStart(9), b: gStart(10), src: 'boxes', pos: '50% 50%'},
-  {a: gStart(11), b: T(22, 0) - 0.05, src: 'box', pos: '40% 50%', zoom: 1.0},
-  {a: T(22, 0) - 0.05, b: END_AT, src: 'stickers', pos: '50% 50%'},
+  {a: gStart(11), b: END_AT, src: 'stickers', pos: '50% 50%'},
 ];
 const ShotView: React.FC<{s: Shot; t: number}> = ({s, t}) => {
-  const k = (t - s.a) / (s.b - s.a);
   if (s.video)
     return (
       <Sequence from={sec(s.a)} durationInFrames={sec(s.b - s.a) + 1} layout="none">
@@ -156,10 +153,10 @@ const ShotView: React.FC<{s: Shot; t: number}> = ({s, t}) => {
         </AbsoluteFill>
       </Sequence>
     );
-  const z = s.zoom ?? 1.04;
+  const z = s.zoom ?? 1;
   return (
     <AbsoluteFill>
-      <Img src={staticFile(`photos/${s.src}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: s.pos, transform: `scale(${z + k * 0.07})`, transformOrigin: s.pos}} />
+      <Img src={staticFile(`photos/${s.src}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: s.pos, transform: `scale(${z})`, transformOrigin: s.pos}} />
     </AbsoluteFill>
   );
 };
@@ -219,14 +216,12 @@ const CapRow: React.FC<{t: number; r: Row; hl: string[]; color: string; accent: 
   return (
     <div dir="rtl" style={{display: 'flex', columnGap: size * 0.24, fontFamily: AR, fontSize: size, lineHeight: 1.22, color, whiteSpace: 'nowrap', padding: `0 ${size * 0.12}px`}}>
       {r.ws.map((x, i) => {
-        const k = p(t, x.t - 0.08, 0.32, Easing.bezier(0.16, 1, 0.3, 1));
+        const k = t >= x.t - 0.04 ? 1 : 0; // words just appear on the voice (no effect)
         return (
           <span
             key={i}
             style={{
               opacity: k,
-              filter: k < 1 ? `blur(${(1 - k) * 8}px)` : undefined,
-              transform: `translateY(${(1 - k) * 34}px)`,
               display: 'inline-block',
               WebkitTextStroke: r.bold ? `${size * 0.024}px currentColor` : undefined,
               color: hl.map(norm).includes(norm(x.w)) ? accent : undefined,
@@ -498,7 +493,7 @@ const EndScene: React.FC<{t: number}> = ({t}) => {
       <Lockup t={t} at={ODT} color="red" x={LX} y={LY} width={LW} oFrom={{cx: oc.cx, cy: oc.cy, d: cupR * 2 * 1.02}} />
       <div dir="rtl" style={{position: 'absolute', left: 0, right: 0, top: 1300, display: 'flex', justifyContent: 'center', gap: 34, fontFamily: AR, fontSize: 92, color: TEXT}}>
         {tags.map((x, i) => {
-          const k = p(t, x.at - 0.08, 0.32, Easing.bezier(0.16, 1, 0.3, 1));
+          const k = t >= x.at - 0.04 ? 1 : 0;
           return (
             <React.Fragment key={i}>
               {i > 0 && <span style={{color: RED, opacity: k}}>•</span>}
