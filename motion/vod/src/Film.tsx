@@ -159,7 +159,7 @@ const ShotView: React.FC<{s: Shot; t: number}> = ({s, t}) => {
   const z = s.zoom ?? 1;
   return (
     <AbsoluteFill>
-      <Img src={staticFile(`photos/${s.src}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: s.pos, transform: `scale(${z + ((t - s.a) / (s.b - s.a)) * 0.03})`, transformOrigin: s.pos}} />
+      <Img src={staticFile(`photos/${s.src}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: s.pos, transform: `scale(${z + (SHOTS.filter((x) => !x.video).indexOf(s) % 2 === 0 ? (t - s.a) / (s.b - s.a) : 1 - (t - s.a) / (s.b - s.a)) * 0.03})`, transformOrigin: s.pos}} />
     </AbsoluteFill>
   );
 };
