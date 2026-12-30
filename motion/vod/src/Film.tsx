@@ -13,7 +13,7 @@ loadFont({family: EN, url: staticFile('fonts/Amiri-Bold.ttf'), weight: '700'});
 export const W = 1080;
 export const H = 1920;
 export const FPS = 30;
-export const DURATION = 44.6;
+export const DURATION = 42.4;
 const sec = (s: number) => Math.round(s * FPS);
 const useT = () => useCurrentFrame() / useVideoConfig().fps;
 const ease = Easing.bezier(0.25, 1, 0.5, 1);
@@ -31,11 +31,14 @@ const COFFEE = '#4A2418';
 
 /* ───────── voice-over words (measured on vo.wav, intro trimmed, pauses tightened) ───────── */
 type Word = {w: string; t: number};
+/** the origins run (4.9–22.1 s of the read) is played 1.15× faster; remap the measured times */
+const SPEED = 1.15;
+const R = (t: number) => (t < 4.9 ? t : t < 22.1 ? 4.9 + (t - 4.9) / SPEED : t - (22.1 - 4.9) * (1 - 1 / SPEED));
 const L = (s: string): Word[] =>
   s.split(' ').map((x) => {
     if (x === '|') return {w: '|', t: 0};
     const [w, t] = x.split('@');
-    return {w, t: +t};
+    return {w, t: R(+t)};
   });
 const LINES: Word[][] = [
   L('قهوتك@0 اليوم…@0.64'),
@@ -77,7 +80,7 @@ const GROUPS: {small: number[]; big: number[]; hl: string[]}[] = [
   {small: [19], big: [20], hl: ['مكة', '١٣٩']},
   {small: [21], big: [22], hl: ['هدية!']},
 ];
-const END_AT = 39.05;
+const END_AT = R(39.05);
 const gStart = (g: number) => (g === 0 ? 0 : LINES[GROUPS[g].small[0] ?? GROUPS[g].big[0]][0].t - 0.15);
 const gEnd = (g: number) => (g < GROUPS.length - 1 ? gStart(g + 1) : END_AT);
 const BRAND = [gStart(1), T(3, 0) - 0.06]; // «في محمصة ڤود» on the crimson sheet
@@ -429,8 +432,8 @@ const Lockup: React.FC<{t: number; at: number; color: 'red' | 'cream'; x: number
   const s = width / LOCK.w;
   const [ox, oy, ow, oh] = LOCK.O;
   const ring = p(t, at, 0.55, inOut); // conic reveal (or the move from the cup rim)
-  const side = p(t, at + 0.5, 0.45, Easing.bezier(0.16, 1, 0.3, 1));
-  const word = p(t, at + 0.75, 0.6, inOut);
+  const side = p(t, at + 0.4, 0.4, Easing.bezier(0.16, 1, 0.3, 1));
+  const word = p(t, at + 0.55, 0.4, inOut);
   const oT = oFrom
     ? (() => {
         const m = p(t, at, 0.55, inOut);
@@ -467,7 +470,7 @@ const EndScene: React.FC<{t: number}> = ({t}) => {
   const A = END_AT;
   const tq = q12(t);
   const up = p(tq, A, 0.42, back);
-  const ODT = 39.86 - 0.1; // «ڤود»
+  const ODT = R(39.86) - 0.1; // «ڤود»
   const away = p(t, ODT, 0.45, inOut);
   const LW = 820;
   const s = LW / LOCK.w;
@@ -477,11 +480,11 @@ const EndScene: React.FC<{t: number}> = ({t}) => {
   oc.cy = 960;
   const cupR = 250;
   const tags = [
-    {w: 'تنوّع', at: 40.42},
-    {w: 'أصل', at: 41.12},
-    {w: 'تميّز', at: 42.0},
+    {w: 'تنوّع', at: R(40.42)},
+    {w: 'أصل', at: R(41.12)},
+    {w: 'تميّز', at: R(42.0)},
   ];
-  const en = p(t, 42.45, 0.7, inOut);
+  const en = p(t, R(42.45), 0.7, inOut);
   return (
     <AbsoluteFill>
       <Paper color={PAPER} />
