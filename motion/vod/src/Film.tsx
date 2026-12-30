@@ -145,7 +145,6 @@ const SHOTS: Shot[] = [
   {a: T(15, 0) - 0.05, b: gStart(8), src: 'dripboxes', pos: '50% 45%'},
   {a: gStart(8), b: T(16, 3) - 0.08, src: 'react2', video: true, from: 0.2}, // خصم — the wide-eyed reaction
   {a: gStart(9), b: gStart(10), src: 'boxes', pos: '50% 50%'},
-  {a: gStart(11), b: END_AT, src: 'stickers', pos: '50% 50%'},
 ];
 const ShotView: React.FC<{s: Shot; t: number}> = ({s, t}) => {
   if (s.video)
@@ -334,6 +333,98 @@ const Truck: React.FC<{t: number}> = ({t}) => {
   );
 };
 
+
+/* ───────── «ومع كل طلب… هدية!» — a wrapped box shakes, the lid pops, surprise gifts fly out ───────── */
+const Bean: React.FC = () => (
+  <g>
+    <ellipse rx={54} ry={74} fill={COFFEE} stroke={INK} strokeWidth={7} transform="rotate(25)" />
+    <path d="M-14 -62 C 22 -24 -22 22 14 62" fill="none" stroke="#C98D5C" strokeWidth={8} strokeLinecap="round" transform="rotate(25)" />
+  </g>
+);
+const MiniBag: React.FC = () => (
+  <g>
+    <path d="M-70 -95 L70 -95 L80 100 L-80 100 Z" fill={RED} stroke={INK} strokeWidth={7} strokeLinejoin="round" />
+    <path d="M-70 -95 L-60 -120 L60 -120 L70 -95" fill={RED} stroke={INK} strokeWidth={7} strokeLinejoin="round" />
+    <rect x={-46} y={-10} width={92} height={70} rx={6} fill={CREAM} stroke={INK} strokeWidth={5} />
+    <image href={staticFile('brand/mark-red.png')} x={-30} y={-80} width={60} height={60} />
+  </g>
+);
+const Dripper: React.FC = () => (
+  <g>
+    <path d="M-95 -70 L95 -70 L35 60 L-35 60 Z" fill={CREAM} stroke={INK} strokeWidth={7} strokeLinejoin="round" />
+    {[-40, 0, 40].map((x) => (
+      <path key={x} d={`M${x} -55 L${x * 0.4} 45`} stroke={INK} strokeWidth={4} opacity={0.45} />
+    ))}
+    <path d="M95 -50 C 140 -50 140 10 70 10" fill="none" stroke={INK} strokeWidth={8} strokeLinecap="round" />
+    <rect x={-60} y={60} width={120} height={22} rx={8} fill={RED} stroke={INK} strokeWidth={6} />
+  </g>
+);
+const Grinder: React.FC = () => (
+  <g>
+    <rect x={-55} y={-60} width={110} height={150} rx={22} fill={CREAM} stroke={INK} strokeWidth={7} />
+    <rect x={-55} y={10} width={110} height={18} fill={RED} stroke={INK} strokeWidth={5} />
+    <path d="M0 -60 L0 -110 L80 -110" fill="none" stroke={INK} strokeWidth={8} strokeLinecap="round" />
+    <circle cx={88} cy={-110} r={18} fill={RED} stroke={INK} strokeWidth={6} />
+  </g>
+);
+const GiftScene: React.FC<{t: number}> = ({t}) => {
+  const A = gStart(11);
+  const POP = T(22, 0) - 0.06; // «هدية!»
+  const tq = q12(t);
+  const cx = 540;
+  const cy = 1420;
+  // anticipation: the box shakes harder toward the pop
+  const sh = tq < POP ? Math.sin(tq * 60) * interpolate(tq, [A, POP], [1, 7], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}) : 0;
+  const open = p(t, POP, 0.35, back);
+  const lidY = -175 - open * 330;
+  const lidR = -open * 24;
+  const items: {c: React.ReactNode; x: number; y: number; r: number; d: number}[] = [
+    {c: <MiniBag />, x: -270, y: -520, r: -14, d: 0.05},
+    {c: <Dripper />, x: 250, y: -560, r: 12, d: 0.15},
+    {c: <Bean />, x: -40, y: -700, r: 8, d: 0.25},
+    {c: <Grinder />, x: 330, y: -280, r: 18, d: 0.35},
+    {c: <Bean />, x: -360, y: -250, r: -20, d: 0.42},
+  ];
+  return (
+    <g>
+      <Disc t={t} at={A} color={CREAM} cx={cx} cy={cy - 120} r={420} />
+      {/* rays */}
+      {tq >= POP &&
+        Array.from({length: 12}).map((_, i) => {
+          const a = (i / 12) * Math.PI * 2;
+          const k = p(t, POP, 0.4);
+          const r1 = 250 + k * 40;
+          const r2 = 250 + k * 170;
+          return <path key={i} d={`M${cx + Math.cos(a) * r1} ${cy - 220 + Math.sin(a) * r1} L${cx + Math.cos(a) * r2} ${cy - 220 + Math.sin(a) * r2}`} stroke={RED} strokeWidth={10} strokeLinecap="round" opacity={1 - p(t, POP + 0.5, 0.4)} />;
+        })}
+      {/* the gifts rise out of the box */}
+      {items.map((it, i) => {
+        const k = p(q12(t), POP + it.d, 0.45, back);
+        if (k <= 0) return null;
+        const bob = Math.sin((tq - POP) * 3 + i) * 8;
+        return (
+          <g key={i} transform={`translate(${cx + it.x * k} ${cy - 120 + it.y * k + bob}) rotate(${it.r * k}) scale(${0.3 + 0.7 * k})`}>
+            {it.c}
+          </g>
+        );
+      })}
+      <g transform={`translate(${cx} ${cy}) rotate(${sh})`}>
+        <rect x={-210} y={-150} width={420} height={300} rx={14} fill={RED} stroke={INK} strokeWidth={9} />
+        <rect x={-34} y={-150} width={68} height={300} fill={CREAM} stroke={INK} strokeWidth={6} />
+        <g transform={`translate(0 ${lidY}) rotate(${lidR})`}>
+          <rect x={-235} y={0} width={470} height={90} rx={14} fill={RED} stroke={INK} strokeWidth={9} />
+          <rect x={-34} y={0} width={68} height={90} fill={CREAM} stroke={INK} strokeWidth={6} />
+          <path d="M0 0 C -70 -110 -170 -60 -110 -5 Z" fill={CREAM} stroke={INK} strokeWidth={7} strokeLinejoin="round" />
+          <path d="M0 0 C 70 -110 170 -60 110 -5 Z" fill={CREAM} stroke={INK} strokeWidth={7} strokeLinejoin="round" />
+          <circle cy={-6} r={20} fill={CREAM} stroke={INK} strokeWidth={7} />
+        </g>
+      </g>
+      <Q t={t} at={A + 0.25} x={cx + 300} y={cy - 70} r={14} />
+      <Stamp t={t} at={POP + 0.2} x={cx - 20} y={cy + 250} r={-6} text="مع كل طلب" size={62} />
+    </g>
+  );
+};
+
 const DrawScenes: React.FC<{t: number}> = ({t}) => {
   const tq = q12(t);
   return (
@@ -377,6 +468,7 @@ const DrawScenes: React.FC<{t: number}> = ({t}) => {
           <Stamp t={t} at={T(17, 0)} x={840} y={800} r={10} text="تلقائي" size={60} />
         </g>
       )}
+      {t >= gStart(11) && t < END_AT && <GiftScene t={t} />}
       {t >= gStart(10) && t < gStart(11) && (
         // والتوصيل مجاني لأهل مكة — a pin + stamp; ومجاني للكل إذا طلبك ١٣٩ — a receipt + the truck
         (() => {
