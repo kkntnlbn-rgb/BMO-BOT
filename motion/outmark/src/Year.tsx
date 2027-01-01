@@ -14,22 +14,21 @@ type Group = {small: [string, number][][]; big: [string, number][][]; hl: string
 
 export const DURATION = DATA.duration;
 const useT = () => useCurrentFrame() / useVideoConfig().fps;
-const SHOTS: Shot[] = DATA.shots as Shot[];
-const GROUPS: Group[] = DATA.groups as Group[];
-const HIDE: [number, number][] = DATA.hide as [number, number][];
-const hidden = (t: number) => HIDE.some(([a, b]) => t >= a && t < b);
+/** the film's data: y26data.ts when rendering, or the control panel's live edits (the `data` prop) */
+let D: any = DATA;
+const hidden = (t: number) => (D.hide as [number, number][]).some(([a, b]) => t >= a && t < b);
 
 /* ───────── captions (small row + big rows, words land instantly) ───────── */
-const gStart = (g: number) => (GROUPS[g].small[0] ?? GROUPS[g].big[0])[0][1] - 0.12;
+const gStart = (g: number) => ((D.groups[g].small[0] ?? D.groups[g].big[0]) as [string, number][])[0][1] - 0.12;
 const gLast = (g: number) => {
-  const rows = [...GROUPS[g].small, ...GROUPS[g].big];
+  const rows: [string, number][][] = [...D.groups[g].small, ...D.groups[g].big];
   return Math.max(...rows.flat().map(([, t]) => t));
 };
-const gEnd = (g: number) => Math.min(g < GROUPS.length - 1 ? gStart(g + 1) : DURATION, gLast(g) + 2.2);
+const gEnd = (g: number) => Math.min(g < D.groups.length - 1 ? gStart(g + 1) : D.duration, gLast(g) + 2.2);
 const Captions: React.FC<{t: number}> = ({t}) => {
-  const g = GROUPS.findIndex((_, i) => t >= gStart(i) && t < gEnd(i));
+  const g = (D.groups as Group[]).findIndex((_, i) => t >= gStart(i) && t < gEnd(i));
   if (g < 0 || hidden(t)) return null;
-  const d = GROUPS[g];
+  const d: Group = D.groups[g];
   const rows: Row[] = [
     ...d.small.map((r) => ({ws: r.map(([w, x]) => ({w, t: x})), size: cfg.smallSize})),
     ...d.big.map((r) => ({ws: r.map(([w, x]) => ({w, t: x})), size: cfg.bigSize, bold: true})),
@@ -681,7 +680,7 @@ const HTML_KINDS: Record<string, React.FC<{t: number; s: Shot}>> = {
   photo: PhotoShot, video: VideoShot, logo: LogoShot, logowall: LogoWall, team: TeamWall, voices: VoicesShot, chat: ChatShot, split: SplitShot, meme: MemeShot, om: OM,
 };
 const Stage: React.FC<{t: number}> = ({t}) => {
-  const s = SHOTS.find((x) => t >= x.a && t < x.b);
+  const s = (D.shots as Shot[]).find((x) => t >= x.a && t < x.b);
   if (!s) return null;
   const Svg = SVG_KINDS[s.kind];
   const Html = HTML_KINDS[s.kind];
@@ -733,8 +732,8 @@ const Final: React.FC<{t: number; a: number; sub: number}> = ({t, a, sub}) => {
 
 const Story: React.FC = () => {
   const t = useT();
-  const title = DATA.titles.find((x: any) => t >= x.a && t < x.b);
-  const brand = DATA.brands.find((x: any) => t >= x.a && t < x.b);
+  const title = D.titles.find((x: any) => t >= x.a && t < x.b);
+  const brand = D.brands.find((x: any) => t >= x.a && t < x.b);
   return (
     <AbsoluteFill>
       <Paper />
@@ -752,15 +751,45 @@ const SFX: React.FC<{at: number; src: string; v: number; len?: number}> = ({at, 
     <Audio src={staticFile(src)} volume={v} />
   </Sequence>
 );
-export const Year: React.FC = () => (
+/* ───────── free layers added from the control panel: text in the film's font, and pictures ───────── */
+type Ov = {kind: 'text' | 'image'; a: number; b: number; x: number; y: number; text?: string; size?: number; color?: string; bold?: boolean; src?: string; w?: number; rot?: number; box?: boolean};
+const Overlays: React.FC<{t: number}> = ({t}) => (
+  <>
+    {((D.overlays ?? []) as Ov[]).filter((o) => t >= o.a && t < o.b).map((o, i) => {
+      const k = p(q12(t), o.a, 0.28, pop);
+      const common: React.CSSProperties = {position: 'absolute', left: o.x, top: o.y, transform: `translate(-50%, -50%) scale(${k}) rotate(${o.rot ?? 0}deg)`};
+      if (o.kind === 'image')
+        return (
+          <div key={i} style={{...common, width: o.w ?? 400, borderRadius: o.box === false ? 0 : 20, overflow: 'hidden', border: o.box === false ? undefined : `5px solid ${INK}`, boxShadow: o.box === false ? undefined : `8px 8px 0 ${INK}`}}>
+            <Img src={staticFile(o.src ?? '')} style={{width: '100%', display: 'block'}} />
+          </div>
+        );
+      const color = o.color ?? INK;
+      return (
+        <div key={i} dir="rtl" style={{...common, fontFamily: AR, fontSize: o.size ?? 90, color, whiteSpace: 'pre', textAlign: 'center', lineHeight: 1.25, WebkitTextStroke: o.bold === false ? undefined : `${Math.max(1, (o.size ?? 90) / 50)}px ${color}`, ...(o.box ? {background: B.lilac, border: `5px solid ${INK}`, borderRadius: 22, padding: '6px 30px 14px', boxShadow: `8px 8px 0 ${INK}`} : {})}}>
+          {o.text}
+        </div>
+      );
+    })}
+  </>
+);
+const OverlayLayer: React.FC = () => <Overlays t={useT()} />;
+
+const clicksOf = (d: any): number[] => (d.groups as Group[]).flatMap((g) => [...g.small, ...g.big].flat().map(([, t]) => t));
+const thunksOf = (d: any) => (d.shots as Shot[]).flatMap((s) => ((s.stamps ?? []) as At[]).map((x) => ({at: x.at, src: 'sfx/thunk.wav', v: 0.12, len: 0.5})));
+export const Year: React.FC<{data?: any}> = ({data}) => {
+  D = data ?? DATA;
+  return (
   <AbsoluteFill style={{background: C.paper}}>
     <Story />
+    <OverlayLayer />
     <Audio src={staticFile('media/vo-y26.wav')} />
-    {DATA.clicks.map((x: number, i: number) => (
+    {clicksOf(D).map((x: number, i: number) => (
       <SFX key={i} at={x - 0.01} src="sfx/click.wav" v={0.065} len={0.25} />
     ))}
-    {DATA.sfx.map((x: any, i: number) => (
+    {[...D.sfx, ...thunksOf(D)].map((x: any, i: number) => (
       <SFX key={'s' + i} at={x.at} src={x.src} v={x.v} len={x.len} />
     ))}
   </AbsoluteFill>
-);
+  );
+};

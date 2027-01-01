@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة تحكم أوت مارك 2026</title>
+<meta name="claude:search" content="A control panel for editing a long Arabic motion-graphics video: a live video preview with a timeline strip, and tabs to change each shot's pictures, timings, icons, stamps and captions. You can drag added text and pictures on the preview and save the edits. Like a simple video editor or motion timeline.">
+<style>
+:root{color-scheme:light;--bg:#E7E1EA;--card:#FBF8FD;--ink:#110F0D;--pur:#4B409D;--lil:#D8CCEA;--red:#c0392b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Alexandria,system-ui,sans-serif;overflow-x:clip}
+button,.btn{font:inherit;font-size:14px;min-height:38px;padding:6px 14px;border-radius:10px;border:2px solid var(--ink);background:var(--pur);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}button.danger{background:transparent;color:var(--red);border-color:var(--red)}
+button.on{background:var(--ink)}button:disabled{opacity:.4}button.sm{min-height:30px;padding:2px 10px;font-size:13px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pur);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;padding:5px 8px;border:2px solid #0002;border-radius:8px;background:#fff;color:var(--ink);max-width:100%}
+input[type=number]{width:96px}input[type=checkbox]{width:22px;height:22px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--pur);color:#fff;position:sticky;top:0;z-index:20}
+header h1{font-size:19px;margin:0}header .status{font-size:13px;opacity:.9}header button{border-color:#fff}header button.ghost{color:#fff}
+.grow{flex:1}
+.main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;padding:14px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:sticky;top:64px}@media(max-width:900px){.stage{position:sticky;top:56px;z-index:10;background:var(--bg);padding-bottom:6px}}
+.pbox{position:relative;border-radius:14px;overflow:hidden;border:3px solid var(--ink);background:#000}
+.handles{position:absolute;inset:0 0 44px 0;pointer-events:none}
+.h{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#ffde59;border:3px solid var(--ink);pointer-events:auto;cursor:grab;touch-action:none}
+.h.sel{background:#ff5c8a}.h span{position:absolute;top:24px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;background:var(--ink);color:#fff;padding:0 6px;border-radius:6px}
+.transport{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.clock{font:700 20px Alexandria,sans-serif;min-width:80px;text-align:center;direction:ltr}
+.jump input{width:80px}
+.strip{position:relative;height:46px;background:var(--card);border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.blk{position:absolute;top:4px;bottom:4px;min-height:0;padding:0 4px;border-radius:6px;font-size:11px;overflow:hidden;white-space:nowrap;background:var(--lil);color:var(--ink);border:1px solid #0003}
+.blk.on{background:#ffde59}.blk.title{background:var(--pur);color:#fff;top:auto;height:12px;bottom:0;font-size:9px}
+.blk.k-photo,.blk.k-video,.blk.k-team{background:#cfe3d6}.blk.k-meme{background:#f6c6c6}.blk.k-logo,.blk.k-logowall{background:#fff}
+.cursor{position:absolute;top:0;bottom:0;width:3px;background:var(--red)}
+.panel{background:var(--card);border:3px solid var(--ink);border-radius:14px;padding:12px;max-height:calc(100vh - 90px);overflow:auto}
+@media(max-width:900px){.panel{max-height:none}}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;position:sticky;top:-12px;background:var(--card);padding:6px 0;z-index:2}
+.card{border:2px solid #0002;border-radius:12px;padding:8px 10px;margin:8px 0;background:#fff}
+.card.on{border-color:var(--pur);box-shadow:0 0 0 2px var(--lil)}.card.sel{border-color:#ff5c8a}
+.itemhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.clickable{cursor:pointer}
+.pill{background:var(--ink);color:#fff;border-radius:8px;padding:0 8px;font-size:13px;direction:ltr}
+.desc{font-size:13px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.field{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:5px 0;border-top:1px dashed #0001}
+.field>label{min-width:110px;font-size:13px;color:#555}
+.field.block{display:block}.field.block>label{display:block;font-weight:700;color:var(--pur);margin-bottom:4px}
+.obj{display:block}.list{display:flex;flex-direction:column;gap:6px}
+.item{border:1px solid #0002;border-radius:10px;padding:4px 8px;background:#faf7fd}
+.time{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
+.media{display:inline-flex;gap:8px;align-items:center}
+.thumb{width:64px;height:64px;object-fit:cover;border-radius:8px;border:2px solid var(--ink);background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.thumb.logo{object-fit:contain}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.note{font-size:13px;color:#555;margin:6px 0}
+.modal{position:fixed;inset:0;background:#0008;z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
+.sheet{background:var(--card);border-radius:14px;max-width:980px;width:100%;max-height:90vh;overflow:auto;padding:14px;border:3px solid var(--ink)}
+.sheethead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:-14px;background:var(--card);padding:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.cell{background:#fff;color:var(--ink);border:2px solid #0002;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:0}
+.cell .thumb{width:84px;height:84px}.cell small{font-size:10px;overflow:hidden;max-width:100%;white-space:nowrap;text-overflow:ellipsis}
+h4{margin:12px 0 6px}
+details summary{cursor:pointer;font-size:13px;color:var(--pur);margin-top:4px}
+#boot{padding:40px;text-align:center;font-size:18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"><p id="boot">تفتح لوحة التحكم…</p></div>
+<script src="app.js"></script>
+</body>
+</html>
