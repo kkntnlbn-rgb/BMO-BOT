@@ -3,7 +3,8 @@ import {createRoot} from 'react-dom/client';
 import {Player, PlayerRef} from '@remotion/player';
 import {Year} from '../src/Year';
 import {DATA} from '../src/y26data';
-import {MEDIA, LOGOS} from './manifest';
+import {MEDIA, LOGOS, SOUNDS} from './manifest';
+import {CLICK0, THUNK0} from '../src/Year';
 
 /* ───────── لوحة تحكم مقطع أوت مارك 2026 ───────── */
 const FPS = 30;
@@ -241,6 +242,10 @@ const Captions: React.FC<{data: any; edit: (f: (d: any) => void) => void; c: Ctx
               </div>
             ))}
             <div className="field">
+              <label>كليك مع كلماتها</label>
+              <input type="checkbox" checked={!g.noclick} onChange={(e) => edit((d) => { d.groups[i].noclick = !e.target.checked; })} />
+            </div>
+            <div className="field">
               <label>الكلمات الملونة</label>
               <input type="text" value={g.hl.join(' ')} onChange={(e) => edit((d) => { d.groups[i].hl = e.target.value.split(/\s+/).filter(Boolean); })} />
             </div>
@@ -307,6 +312,13 @@ const Shots: React.FC<{data: any; edit: (f: (d: any) => void) => void; c: Ctx; o
             </div>
             {isOpen && (
               <>
+                <div className="field"><label>مدة اللقطة</label>
+                  <span className="time"><Num v={r2(s.b - s.a)} step={0.1} on={(len) => edit((d) => {
+                    const o = d.shots[i]; const nx = d.shots[i + 1];
+                    let nb = r2(o.a + Math.max(0.2, len));
+                    if (nx && nx.a === o.b) { nb = Math.min(nb, r2(nx.b - 0.2)); nx.a = nb; } else if (nx) nb = Math.min(nb, nx.a);
+                    o.b = nb;
+                  })} /> ثانية</span></div>
                 <Obj v={s} c={c} on={(x) => edit((d) => {
                   // moving a start or end also moves the neighbour so shots stay back to back
                   const o = d.shots[i];
@@ -361,14 +373,6 @@ const Titles: React.FC<{data: any; edit: (f: (d: any) => void) => void; c: Ctx}>
         <Obj v={x} c={c} on={(v) => edit((d) => { d.titles[i] = v; })} />
       </div>
     ))}
-    <h4>المؤثرات الصوتية</h4>
-    {(data.sfx ?? []).map((x: any, i: number) => (
-      <div key={'s' + i} className="card">
-        <div className="itemhead"><span className="pill">{fmt(x.at)}</span><b>{x.src.split('/').pop()}</b><span className="grow" />
-          <button className="sm danger" onClick={() => edit((d) => { d.sfx.splice(i, 1); })}>حذف</button></div>
-        <Obj v={x} c={c} hide={['src']} on={(v) => edit((d) => { d.sfx[i] = v; })} />
-      </div>
-    ))}
     <h4>شاشات الشعار</h4>
     {data.brands.map((x: any, i: number) => (
       <div key={'b' + i} className={'card' + (c.t >= x.a && c.t < x.b ? ' on' : '')}>
@@ -377,6 +381,77 @@ const Titles: React.FC<{data: any; edit: (f: (d: any) => void) => void; c: Ctx}>
     ))}
   </div>
 );
+
+
+/* ───────── sounds ───────── */
+const SNAME: Record<string, string> = {'sfx/click.wav': 'كليك', 'sfx/pop.wav': 'بوب', 'sfx/swoosh.wav': 'سووش', 'sfx/whoosh.wav': 'ووش', 'sfx/thunk.wav': 'ختم', 'sfx/tick.wav': 'تك', 'sfx/growl.wav': 'قرقرة', 'y26/s5/06-sheep-baa.wav': 'خروف'};
+const sname = (s: string) => SNAME[s] ?? (s.startsWith('/_blob/') ? 'صوت مرفوع' : s.split('/').pop());
+const play = (src: string, v = 1) => { const a = new Audio(resolve(src)); a.volume = Math.min(1, Math.max(0, v)); a.play().catch(() => {}); };
+const SoundPick: React.FC<{v: string; on: (s: string) => void; ups: string[]; onUp: (f: File) => void}> = ({v, on, ups, onUp}) => (
+  <span className="media">
+    <select value={v} onChange={(e) => on(e.target.value)}>
+      {[...new Set([...SOUNDS, ...ups, v])].map((s) => <option key={s} value={s}>{sname(s)}</option>)}
+    </select>
+    <label className="btn sm ghost">ارفع صوت<input type="file" accept="audio/*" hidden onChange={(e) => e.target.files?.[0] && onUp(e.target.files[0])} /></label>
+  </span>
+);
+const Vol: React.FC<{v: number; on: (x: number) => void}> = ({v, on}) => (
+  <span className="time"><input type="range" min={0} max={1} step={0.01} value={v} onChange={(e) => on(+e.target.value)} style={{width: 140}} /><b>{Math.round(v * 100)}%</b></span>
+);
+const Sounds: React.FC<{data: any; edit: (f: (d: any) => void) => void; c: Ctx}> = ({data, edit, c}) => {
+  const [ups, setUps] = useState<string[]>([]);
+  const [msg, setMsg] = useState('');
+  useEffect(() => { claudeUse('assets').then(async (a) => { if (!a) return; try { const r = await a.list(); setUps(r.assets.filter((x: any) => x.contentType?.startsWith('audio')).map((x: any) => x.url)); } catch {} }); }, []);
+  const upload = (cb: (s: string) => void) => async (f: File) => {
+    const a = await claudeUse('assets'); if (!a) { setMsg('الرفع غير متاح هنا'); return; }
+    setMsg('يرفع…'); try { const r = await a.upload(f); setUps((u) => [...u, r.url]); setMsg(''); cb(r.url); } catch (e: any) { setMsg(e?.message ?? 'تعذر الرفع'); }
+  };
+  const ck = {...CLICK0, ...(data.click ?? {})}, th = {...THUNK0, ...(data.thunk ?? {})};
+  const sfx: any[] = data.sfx ?? [];
+  const order = sfx.map((x, i) => i).sort((i, j) => sfx[i].at - sfx[j].at);
+  return (
+    <div>
+      {msg && <p className="note">{msg}</p>}
+      <div className="card">
+        <b>كليك الكلام</b>
+        <p className="note">يطلع مع كل كلمة تظهر بالكلام، ومع كلام البطاقات والفقاعات والنصوص المضافة.</p>
+        <div className="field"><label>شغّال</label><input type="checkbox" checked={ck.on} onChange={(e) => edit((d) => { d.click = {...ck, on: e.target.checked}; })} /></div>
+        <div className="field"><label>الصوت</label><SoundPick v={ck.src} ups={ups} on={(s) => edit((d) => { d.click = {...ck, src: s}; })} onUp={upload((s) => edit((d) => { d.click = {...ck, src: s}; }))} />
+          <button className="sm ghost" onClick={() => play(ck.src, ck.v)}>▶ اسمع</button></div>
+        <div className="field"><label>مستوى الصوت</label><Vol v={ck.v} on={(x) => edit((d) => { d.click = {...ck, v: x}; }, true)} /></div>
+        <div className="field"><label>حتى على البطاقات والفقاعات</label><input type="checkbox" checked={ck.extra} onChange={(e) => edit((d) => { d.click = {...ck, extra: e.target.checked}; })} /></div>
+        <p className="note">تقدر تطفي الكليك لجملة معينة من تبويب «الكلام».</p>
+      </div>
+      <div className="card">
+        <b>صوت الأختام</b>
+        <div className="field"><label>شغّال</label><input type="checkbox" checked={th.on} onChange={(e) => edit((d) => { d.thunk = {...th, on: e.target.checked}; })} /></div>
+        <div className="field"><label>الصوت</label><SoundPick v={th.src} ups={ups} on={(s) => edit((d) => { d.thunk = {...th, src: s}; })} onUp={upload((s) => edit((d) => { d.thunk = {...th, src: s}; }))} />
+          <button className="sm ghost" onClick={() => play(th.src, th.v)}>▶ اسمع</button></div>
+        <div className="field"><label>مستوى الصوت</label><Vol v={th.v} on={(x) => edit((d) => { d.thunk = {...th, v: x}; }, true)} /></div>
+      </div>
+      <h4>مؤثرات بأوقات محددة</h4>
+      <div className="row">
+        <button onClick={() => edit((d) => { (d.sfx ??= []).push({at: r2(c.t), src: 'sfx/pop.wav', v: 0.3, len: 1}); })}>+ مؤثر على الوقت الحالي ({fmt(c.t)})</button>
+      </div>
+      {order.map((i) => {
+        const x = sfx[i];
+        const set = (k: string, v: any, nh = false) => edit((d) => { d.sfx[i] = {...d.sfx[i], [k]: v}; }, nh);
+        return (
+          <div key={i} className={'card' + (c.t >= x.at && c.t < x.at + (x.len ?? 1) ? ' on' : '') + (x.off ? ' off' : '')}>
+            <div className="itemhead"><span className="pill">{fmt(x.at)}</span><b>{sname(x.src)}</b><span className="grow" />
+              <button className="sm ghost" onClick={() => play(x.src, x.v)}>▶ اسمع</button>
+              <button className="sm danger" onClick={() => edit((d) => { d.sfx.splice(i, 1); })}>حذف</button></div>
+            <div className="field"><label>الصوت</label><SoundPick v={x.src} ups={ups} on={(s) => set('src', s)} onUp={upload((s) => set('src', s))} /></div>
+            <div className="field"><label>الوقت</label><TimeF v={x.at} c={c} on={(v) => set('at', v)} /></div>
+            <div className="field"><label>مستوى الصوت</label><Vol v={x.v} on={(v) => set('v', v, true)} /></div>
+            <div className="field"><label>المدة بالثواني</label><Num v={x.len ?? 1} step={0.1} on={(v) => set('len', v)} /></div>
+            <div className="field"><label>مطفي مؤقتاً</label><input type="checkbox" checked={!!x.off} onChange={(e) => set('off', e.target.checked)} /></div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
 
 /* ───────── drag handles over the preview ───────── */
 type Handle = {path: (string | number)[]; x: number; y: number; label: string};
@@ -398,7 +473,7 @@ const App: React.FC = () => {
   const [data, setData] = useState<any>(() => clone(DATA));
   const [hist, setHist] = useState<{past: any[]; fut: any[]}>({past: [], fut: []});
   const [t, setT] = useState(0);
-  const [tab, setTab] = useState<'shots' | 'caps' | 'ov' | 'titles'>('shots');
+  const [tab, setTab] = useState<'shots' | 'caps' | 'ov' | 'titles' | 'snd'>('shots');
   const [open, setOpen] = useState(-1);
   const [sel, setSel] = useState('');
   const [picker, setPicker] = useState<null | ((s: string) => void)>(null);
@@ -554,7 +629,7 @@ const App: React.FC = () => {
         </section>
         <section className="panel">
           <nav>
-            {([['shots', 'اللقطات والصور'], ['caps', 'الكلام'], ['ov', 'نصوص وصور مضافة'], ['titles', 'العناوين والأصوات']] as const).map(([k, l]) => (
+            {([['shots', 'اللقطات والصور'], ['caps', 'الكلام'], ['ov', 'نصوص وصور مضافة'], ['titles', 'العناوين'], ['snd', 'الأصوات']] as const).map(([k, l]) => (
               <button key={k} className={tab === k ? 'on' : 'ghost'} onClick={() => setTab(k)}>{l}</button>
             ))}
           </nav>
@@ -562,6 +637,7 @@ const App: React.FC = () => {
           {tab === 'caps' && <Captions data={data} edit={edit} c={c} />}
           {tab === 'ov' && <Overlays data={data} edit={edit} c={c} sel={sel} setSel={setSel} />}
           {tab === 'titles' && <Titles data={data} edit={edit} c={c} />}
+          {tab === 'snd' && <Sounds data={data} edit={edit} c={c} />}
         </section>
       </div>
       {picker && <Library onClose={() => setPicker(null)} onPick={(s) => { picker(s); setPicker(null); }} />}

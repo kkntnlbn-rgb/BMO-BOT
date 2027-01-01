@@ -775,8 +775,27 @@ const Overlays: React.FC<{t: number}> = ({t}) => (
 );
 const OverlayLayer: React.FC = () => <Overlays t={useT()} />;
 
-const clicksOf = (d: any): number[] => (d.groups as Group[]).flatMap((g) => [...g.small, ...g.big].flat().map(([, t]) => t));
-const thunksOf = (d: any) => (d.shots as Shot[]).flatMap((s) => ((s.stamps ?? []) as At[]).map((x) => ({at: x.at, src: 'sfx/thunk.wav', v: 0.12, len: 0.5})));
+// click on every word that appears: caption words, plus the words on tags, labels, bubbles, stamps and added text
+export const CLICK0 = {on: true, src: 'sfx/click.wav', v: 0.15, extra: true};
+export const THUNK0 = {on: true, src: 'sfx/thunk.wav', v: 0.12};
+const clickCfg = (d: any) => ({...CLICK0, ...(d.click ?? {})});
+const thunkCfg = (d: any) => ({...THUNK0, ...(d.thunk ?? {})});
+const clicksOf = (d: any): number[] => {
+  const k = clickCfg(d);
+  if (!k.on) return [];
+  const ts: number[] = (d.groups as any[]).filter((g) => !g.noclick).flatMap((g) => [...g.small, ...g.big].flat().map(([, t]: [string, number]) => t));
+  if (k.extra) {
+    (d.shots as any[]).forEach((s) => ['tags', 'labels', 'lines', 'names', 'bubbles', 'msgs'].forEach((f) =>
+      (s[f] ?? []).forEach((x: any) => typeof x?.at === 'number' && x.text && ts.push(x.at))));
+    (d.overlays ?? []).forEach((o: any) => o.kind === 'text' && ts.push(o.a));
+  }
+  ts.sort((x, y) => x - y);
+  return ts.filter((t, i) => i === 0 || t - ts[i - 1] > 0.06);
+};
+const thunksOf = (d: any) => {
+  const k = thunkCfg(d);
+  return k.on ? (d.shots as Shot[]).flatMap((s) => ((s.stamps ?? []) as At[]).map((x) => ({at: x.at, src: k.src, v: k.v, len: 0.5}))) : [];
+};
 export const Year: React.FC<{data?: any}> = ({data}) => {
   D = data ?? DATA;
   return (
@@ -785,9 +804,9 @@ export const Year: React.FC<{data?: any}> = ({data}) => {
     <OverlayLayer />
     <Audio src={staticFile('media/vo-y26.wav')} />
     {clicksOf(D).map((x: number, i: number) => (
-      <SFX key={i} at={x - 0.01} src="sfx/click.wav" v={0.065} len={0.25} />
+      <SFX key={i} at={x - 0.01} src={clickCfg(D).src} v={clickCfg(D).v} len={0.25} />
     ))}
-    {[...D.sfx, ...thunksOf(D)].map((x: any, i: number) => (
+    {[...D.sfx.filter((x: any) => !x.off), ...thunksOf(D)].map((x: any, i: number) => (
       <SFX key={'s' + i} at={x.at} src={x.src} v={x.v} len={x.len} />
     ))}
   </AbsoluteFill>
