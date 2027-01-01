@@ -4,7 +4,7 @@ import {Player, PlayerRef} from '@remotion/player';
 import {Year} from '../src/Year';
 import {DATA} from '../src/y26data';
 import {MEDIA, LOGOS, SOUNDS} from './manifest';
-import {CLICK0, THUNK0} from '../src/Year';
+import {CLICK0, THUNK0, sfxEvents} from '../src/Year';
 
 /* ───────── لوحة تحكم مقطع أوت مارك 2026 ───────── */
 const FPS = 30;
@@ -212,7 +212,7 @@ const retext = (r: Row, s: string): Row => {
 const shiftRow = (r: Row, d: number): Row => r.map(([w, t]) => [w, r2(t + d)]);
 const gStart = (g: any) => ((g.small[0] ?? g.big[0]) as Row)?.[0]?.[1] ?? 0;
 
-const Captions: React.FC<{data: any; edit: (f: (d: any) => void) => void; c: Ctx}> = ({data, edit, c}) => {
+const Captions: React.FC<{data: any; edit: (f: (d: any) => void, noHist?: boolean) => void; c: Ctx}> = ({data, edit, c}) => {
   const idx = data.groups.map((g: any, i: number) => [gStart(g), i]).filter(([t]: number[]) => t > c.t - 12 && t < c.t + 25).map(([, i]: number[]) => i);
   const cur = data.groups.reduce((best: number, g: any, i: number) => (gStart(g) <= c.t + 0.05 ? i : best), -1);
   return (
@@ -283,7 +283,7 @@ const NEW: Record<string, (t: number) => any> = {
   meme: () => ({kind: 'meme', src: 'media/think.mp4', fit: 'contain'}),
   qm: () => ({kind: 'qm', text: '؟'}),
 };
-const Shots: React.FC<{data: any; edit: (f: (d: any) => void) => void; c: Ctx; open: number; setOpen: (i: number) => void}> = ({data, edit, c, open, setOpen}) => {
+const Shots: React.FC<{data: any; edit: (f: (d: any) => void, noHist?: boolean) => void; c: Ctx; open: number; setOpen: (i: number) => void}> = ({data, edit, c, open, setOpen}) => {
   const shots: any[] = data.shots;
   const cur = shots.findIndex((s) => c.t >= s.a && c.t < s.b);
   const near = shots.map((s, i) => i).filter((i) => shots[i].b > c.t - 20 && shots[i].a < c.t + 30);
@@ -340,7 +340,7 @@ const Shots: React.FC<{data: any; edit: (f: (d: any) => void) => void; c: Ctx; o
 };
 
 /* ───────── free text / pictures ───────── */
-const Overlays: React.FC<{data: any; edit: (f: (d: any) => void) => void; c: Ctx; sel: string; setSel: (s: string) => void}> = ({data, edit, c, sel, setSel}) => {
+const Overlays: React.FC<{data: any; edit: (f: (d: any) => void, noHist?: boolean) => void; c: Ctx; sel: string; setSel: (s: string) => void}> = ({data, edit, c, sel, setSel}) => {
   const ov: any[] = data.overlays ?? [];
   return (
     <div>
@@ -365,7 +365,7 @@ const Overlays: React.FC<{data: any; edit: (f: (d: any) => void) => void; c: Ctx
   );
 };
 
-const Titles: React.FC<{data: any; edit: (f: (d: any) => void) => void; c: Ctx}> = ({data, edit, c}) => (
+const Titles: React.FC<{data: any; edit: (f: (d: any) => void, noHist?: boolean) => void; c: Ctx}> = ({data, edit, c}) => (
   <div>
     <p className="note">شاشات العناوين البنفسجية وشاشات شعار أوت مارك. الفويس فيه سكتة مكانها، فلو حركتها كثير بيطلع فراغ أو يغطي كلام.</p>
     {data.titles.map((x: any, i: number) => (
@@ -398,7 +398,7 @@ const SoundPick: React.FC<{v: string; on: (s: string) => void; ups: string[]; on
 const Vol: React.FC<{v: number; on: (x: number) => void}> = ({v, on}) => (
   <span className="time"><input type="range" min={0} max={1} step={0.01} value={v} onChange={(e) => on(+e.target.value)} style={{width: 140}} /><b>{Math.round(v * 100)}%</b></span>
 );
-const Sounds: React.FC<{data: any; edit: (f: (d: any) => void) => void; c: Ctx}> = ({data, edit, c}) => {
+const Sounds: React.FC<{data: any; edit: (f: (d: any) => void, noHist?: boolean) => void; c: Ctx}> = ({data, edit, c}) => {
   const [ups, setUps] = useState<string[]>([]);
   const [msg, setMsg] = useState('');
   useEffect(() => { claudeUse('assets').then(async (a) => { if (!a) return; try { const r = await a.list(); setUps(r.assets.filter((x: any) => x.contentType?.startsWith('audio')).map((x: any) => x.url)); } catch {} }); }, []);
@@ -467,6 +467,32 @@ const handlesAt = (data: any, t: number): Handle[] => {
   }
   return hs;
 };
+
+
+/* ───────── sound effects in the preview: Web Audio, scheduled ahead so clicks land on the word ───────── */
+const Sfx = (() => {
+  let ctx: AudioContext | null = null;
+  const bufs = new Map<string, Promise<AudioBuffer | null>>();
+  const live: AudioBufferSourceNode[] = [];
+  const ac = () => (ctx ??= new AudioContext({latencyHint: 'interactive'}));
+  const load = (src: string) => {
+    if (!bufs.has(src)) bufs.set(src, fetch(resolve(src)).then((r) => r.arrayBuffer()).then((b) => ac().decodeAudioData(b)).catch(() => null));
+    return bufs.get(src)!;
+  };
+  return {
+    load, resume: () => ac().resume(),
+    play: (src: string, v: number, delay: number, len: number) => {
+      const b = bufs.get(src); if (!b) { load(src); return; }
+      b.then((buf) => {
+        if (!buf) return; const c = ac(); const n = c.createBufferSource(); const g = c.createGain();
+        n.buffer = buf; g.gain.value = v; n.connect(g).connect(c.destination);
+        const t0 = c.currentTime + Math.max(0, delay); n.start(t0); n.stop(t0 + len + 0.05); live.push(n);
+        n.onended = () => { const i = live.indexOf(n); if (i >= 0) live.splice(i, 1); };
+      });
+    },
+    stop: () => { live.splice(0).forEach((n) => { try { n.stop(); } catch {} }); },
+  };
+})();
 
 /* ───────── app ───────── */
 const App: React.FC = () => {
@@ -549,7 +575,32 @@ const App: React.FC = () => {
   const seek = useCallback((x: number) => { player.current?.seekTo(Math.max(0, Math.round(x * FPS))); setT(x); }, []);
   const c: Ctx = {t, seek, pick: (cb) => setPicker(() => cb)};
 
-  const inputProps = useMemo(() => ({data}), [data]);
+  const inputProps = useMemo(() => ({data, liveSfx: true}), [data]);
+  const events = useMemo(() => sfxEvents(data).slice().sort((a: any, b: any) => a.at - b.at), [data]);
+  const evRef = useRef(events); evRef.current = events;
+  useEffect(() => { new Set(events.map((e: any) => e.src)).forEach((s) => Sfx.load(s as string)); }, [events]);
+  useEffect(() => {
+    const p = player.current; if (!p) return;
+    const AHEAD = 0.25; let done = -1e9; // everything up to `done` (film seconds) is already scheduled
+    let wall = 0, filmAt = 0; // when the player last reported a frame
+    const tick = () => {
+      if (!p.isPlaying()) return;
+      const now = filmAt + (performance.now() - wall) / 1000;
+      const until = now + AHEAD;
+      for (const e of evRef.current) {
+        if (e.at <= done) continue; if (e.at > until) break;
+        if (e.at >= now - 0.04) Sfx.play(e.src, e.v, e.at - now, e.len ?? 1);
+      }
+      done = Math.max(done, until);
+    };
+    const onFrame = (e: any) => { const t = e.detail.frame / FPS; if (Math.abs(t - (filmAt + (performance.now() - wall) / 1000)) > 0.3) { Sfx.stop(); done = t - 0.001; } wall = performance.now(); filmAt = t; };
+    const onPlay = () => { Sfx.resume(); filmAt = p.getCurrentFrame() / FPS; wall = performance.now(); done = filmAt - 0.001; };
+    const onStop = () => { Sfx.stop(); };
+    const onSeek = (e: any) => { Sfx.stop(); filmAt = e.detail.frame / FPS; wall = performance.now(); done = filmAt - 0.001; };
+    p.addEventListener('frameupdate', onFrame); p.addEventListener('play', onPlay); p.addEventListener('pause', onStop); p.addEventListener('seeked', onSeek); p.addEventListener('ended', onStop);
+    const id = setInterval(tick, 40);
+    return () => { clearInterval(id); p.removeEventListener('frameupdate', onFrame); p.removeEventListener('play', onPlay); p.removeEventListener('pause', onStop); p.removeEventListener('seeked', onSeek); p.removeEventListener('ended', onStop); };
+  }, []);
   const dur = Math.round(data.duration * FPS);
 
   // drag

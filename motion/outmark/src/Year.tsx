@@ -796,19 +796,20 @@ const thunksOf = (d: any) => {
   const k = thunkCfg(d);
   return k.on ? (d.shots as Shot[]).flatMap((s) => ((s.stamps ?? []) as At[]).map((x) => ({at: x.at, src: k.src, v: k.v, len: 0.5}))) : [];
 };
-export const Year: React.FC<{data?: any}> = ({data}) => {
+// every sound effect of the film as one list (the panel plays these itself, in sync, with Web Audio)
+export const sfxEvents = (d: any) => [
+  ...clicksOf(d).map((at) => ({at: at - 0.01, src: clickCfg(d).src, v: clickCfg(d).v, len: 0.25})),
+  ...(d.sfx ?? []).filter((x: any) => !x.off),
+  ...thunksOf(d),
+];
+export const Year: React.FC<{data?: any; liveSfx?: boolean}> = ({data, liveSfx}) => {
   D = data ?? DATA;
   return (
   <AbsoluteFill style={{background: C.paper}}>
     <Story />
     <OverlayLayer />
     <Audio src={staticFile('media/vo-y26.wav')} />
-    {clicksOf(D).map((x: number, i: number) => (
-      <SFX key={i} at={x - 0.01} src={clickCfg(D).src} v={clickCfg(D).v} len={0.25} />
-    ))}
-    {[...D.sfx.filter((x: any) => !x.off), ...thunksOf(D)].map((x: any, i: number) => (
-      <SFX key={'s' + i} at={x.at} src={x.src} v={x.v} len={x.len} />
-    ))}
+    {!liveSfx && sfxEvents(D).map((x: any, i: number) => <SFX key={i} at={x.at} src={x.src} v={x.v} len={x.len} />)}
   </AbsoluteFill>
   );
 };
