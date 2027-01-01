@@ -802,13 +802,13 @@ export const sfxEvents = (d: any) => [
   ...(d.sfx ?? []).filter((x: any) => !x.off),
   ...thunksOf(d),
 ];
-export const Year: React.FC<{data?: any; liveSfx?: boolean}> = ({data, liveSfx}) => {
+export const Year: React.FC<{data?: any; liveSfx?: boolean; noVo?: boolean}> = ({data, liveSfx, noVo}) => {
   D = data ?? DATA;
   return (
   <AbsoluteFill style={{background: C.paper}}>
     <Story />
     <OverlayLayer />
-    <Audio src={staticFile('media/vo-y26.wav')} />
+    {!noVo && <Audio src={staticFile('media/vo-y26.wav')} />}
     {!liveSfx && sfxEvents(D).map((x: any, i: number) => <SFX key={i} at={x.at} src={x.src} v={x.v} len={x.len} />)}
   </AbsoluteFill>
   );
