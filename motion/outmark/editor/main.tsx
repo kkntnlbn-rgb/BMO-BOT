@@ -28,7 +28,7 @@ const FIELD: Record<string, string> = {
   msgs: 'الرسائل', label: 'النص', text: 'النص', role: 'الوصف تحت الاسم', disc: 'لون الدائرة', size: 'حجم الخط', n: 'الرقم', at: 'وقت الظهور', at1: 'وقت الأول',
   at2: 'وقت الثاني', badge: 'شعار بالزاوية', logo: 'الشعار', name: 'الاسم (بدل الشعار)', icon: 'الأيقونة', note: 'ورقة ملاحظة', vol: 'صوت الفيديو (0 إلى 1)',
   from: 'يبدأ الفيديو من ثانية', list: 'الصور', pop: 'صورة منبثقة', ats: 'أوقات الظهور', mega: 'وقت المكرفون', write: 'وقت الكتابة', edit: 'وقت التعديل',
-  erase: 'وقت المسح', fly: 'وقت الطيران', lit: 'وقت الإضاءة', z: 'وقت النوم', stamp: 'وقت الأختام', dur: 'مدة العد', plus: 'علامة +', crown: 'تاج',
+  erase: 'وقت المسح', v: 'مستوى الصوت (0 إلى 1)', len: 'المدة بالثواني', fly: 'وقت الطيران', lit: 'وقت الإضاءة', z: 'وقت النوم', stamp: 'وقت الأختام', dur: 'مدة العد', plus: 'علامة +', crown: 'تاج',
   green: 'فقاعات خضراء', cols: 'عدد الأعمدة', tw: 'عرض الصورة', th: 'طول الصورة', step: 'الفاصل بين الصور', x: 'أفقي', y: 'عمودي', rot: 'الميلان', w: 'العرض',
   who: 'المرسل', me: 'رسالة خضراء (يمين)', dark: 'ختم أسود', title: 'العنوان', sub: 'وقت الجملة', spin: 'وقت الدوران', stop: 'وقت الوقوف', color: 'اللون',
   bold: 'خط عريض', box: 'داخل بطاقة', kind: 'النوع',
@@ -361,6 +361,14 @@ const Titles: React.FC<{data: any; edit: (f: (d: any) => void) => void; c: Ctx}>
         <Obj v={x} c={c} on={(v) => edit((d) => { d.titles[i] = v; })} />
       </div>
     ))}
+    <h4>المؤثرات الصوتية</h4>
+    {(data.sfx ?? []).map((x: any, i: number) => (
+      <div key={'s' + i} className="card">
+        <div className="itemhead"><span className="pill">{fmt(x.at)}</span><b>{x.src.split('/').pop()}</b><span className="grow" />
+          <button className="sm danger" onClick={() => edit((d) => { d.sfx.splice(i, 1); })}>حذف</button></div>
+        <Obj v={x} c={c} hide={['src']} on={(v) => edit((d) => { d.sfx[i] = v; })} />
+      </div>
+    ))}
     <h4>شاشات الشعار</h4>
     {data.brands.map((x: any, i: number) => (
       <div key={'b' + i} className={'card' + (c.t >= x.a && c.t < x.b ? ' on' : '')}>
@@ -546,7 +554,7 @@ const App: React.FC = () => {
         </section>
         <section className="panel">
           <nav>
-            {([['shots', 'اللقطات والصور'], ['caps', 'الكلام'], ['ov', 'نصوص وصور مضافة'], ['titles', 'العناوين']] as const).map(([k, l]) => (
+            {([['shots', 'اللقطات والصور'], ['caps', 'الكلام'], ['ov', 'نصوص وصور مضافة'], ['titles', 'العناوين والأصوات']] as const).map(([k, l]) => (
               <button key={k} className={tab === k ? 'on' : 'ghost'} onClick={() => setTab(k)}>{l}</button>
             ))}
           </nav>
